@@ -1662,8 +1662,6 @@ function hideHoverPreview() {
 // -------------------------------------------------------------------------
 function renderItemDetail(item) {
   const panel = document.getElementById("item-detail-panel");
-  // 주소창에 현재 아이템을 남겨 그대로 복사해 공유할 수 있게 함(#item=아이디)
-  history.replaceState(null, "", `#item=${item.id}`);
   const wasHidden = panel.hidden;
   panel.hidden = false;
   // 모바일에서는 상세가 전체 화면으로 열리므로, 새로 열 때 맨 위부터 보이게 함
@@ -1701,7 +1699,6 @@ function renderItemDetail(item) {
 function bindDetailClose(panel) {
   panel.querySelector("#detail-close-btn")?.addEventListener("click", () => {
     panel.hidden = true;
-    history.replaceState(null, "", location.pathname + location.search);
     if (state.charts.detail) { state.charts.detail.destroy(); state.charts.detail = null; }
   });
 }
@@ -4606,7 +4603,7 @@ function applySerializedLoadout(obj) {
 }
 
 // -------------------------------------------------------------------------
-// 공유 — #item=<아이템 id> 주소는 상세를 엶. 로드아웃은 "코드"(HSD-…)로 주고받는다
+// 공유 — 로드아웃은 "코드"(HSD-…)로 주고받는다. 이미 퍼진 옛 링크(#item=, #loadout=)는 열면 한 번 적용하고 주소에서 지움
 // (갤러리 등 링크 게시가 막힌 곳에 한 줄로 올릴 수 있게).
 // 코드는 아이디를 js/loadout-code-ids.js 번호표의 번호(영문·숫자 2글자)로 바꿔 이어 붙인 것:
 //   HSD-<무기 4칸>.<도구·소모품>.<특성>
@@ -4728,6 +4725,8 @@ function applyUrlHash() {
     history.replaceState(null, "", location.pathname + location.search);
     loadSharedLoadout(`loadout=${sharedLoadout}`);
   } else if (itemId) {
+    // 이미 퍼진 옛 아이템 링크 지원 — 한 번 열고 주소에서 지움(남겨두면 새로고침할 때마다 다시 열림)
+    history.replaceState(null, "", location.pathname + location.search);
     // 검색 카드와 같은 목록에서 찾아서, 파생형 카드로 연 상세도 그대로 열리게 함
     const item = getFlattenedWeaponItems().find((i) => i.id === itemId);
     if (!item) return;
