@@ -4606,16 +4606,70 @@ function applySerializedLoadout(obj) {
 }
 
 // -------------------------------------------------------------------------
-// 공유 — #item=<아이템 id> 주소는 상세를 엶. 로드아웃은 "코드"(HSD1-…)로 주고받는다
-// (갤러리 등 링크 게시가 막힌 곳에 글로 올릴 수 있게). 코드는 커뮤니티 업로드와 같은 직렬화 JSON을
-// deflate-raw로 압축해 base64url로 만든 것. 이미 퍼진 옛 링크(#loadout=<base64 JSON>)도 계속 읽는다.
+// 공유 — #item=<아이템 id> 주소는 상세를 엶. 로드아웃은 "코드"(HSD-…)로 주고받는다
+// (갤러리 등 링크 게시가 막힌 곳에 한 줄로 올릴 수 있게).
+// 코드는 아이디를 js/loadout-code-ids.js 번호표의 번호(영문·숫자 2글자)로 바꿔 이어 붙인 것:
+//   HSD-<무기 4칸>.<도구·소모품>.<특성>
+//   무기 칸: 빈칸 "_", 아니면 무기(2)+탄약(2)[+"~"+2번째 탄약(2)], 탄약 없음은 "00"
+//   번호표에 없는 아이디는 "(아이디)"로 그대로 넣음(길어지지만 동작)
+// 이미 퍼진 옛 링크(#loadout=<base64 JSON>)도 계속 읽는다.
 // -------------------------------------------------------------------------
-const LOADOUT_CODE_PREFIX = "HSD1-";
+const LOADOUT_CODE_PREFIX = "HSD-";
+const CODE_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const LOADOUT_CODE_INDEX = new Map(LOADOUT_CODE_IDS.map((id, i) => [id, i + 1]));
 
-function bytesToBase64Url(bytes) {
-  let bin = "";
-  bytes.forEach((b) => { bin += String.fromCharCode(b); });
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function idToCodeToken(id) {
+  if (!id) return "00";
+  const n = LOADOUT_CODE_INDEX.get(id);
+  if (n == null) return `(${id})`;
+  return CODE_CHARS[Math.floor(n / CODE_CHARS.length)] + CODE_CHARS[n % CODE_CHARS.length];
+}
+
+function encodeLoadoutCode(obj) {
+  const weapons = CATEGORIES.weapon.loadoutSlots.map((slotDef) =>
+    (obj.w[slotDef.slotKey] || []).map((slot) => {
+      if (!slot) return "_";
+      return idToCodeToken(slot.id) + idToCodeToken(slot.a) + (slot.a2 ? "~" + idToCodeToken(slot.a2) : "");
+    }).join("")
+  ).join("");
+  return LOADOUT_CODE_PREFIX + [weapons, obj.f.map(idToCodeToken).join(""), obj.t.map(idToCodeToken).join("")].join(".");
+}
+
+function parseLoadoutCodeBody(body) {
+  let i = 0;
+  const readId = () => {
+    if (body[i] === "(") {
+      const close = body.indexOf(")", i);
+      if (close < 0) throw new Error("bad code");
+      const id = body.slice(i + 1, close);
+      i = close + 1;
+      return id;
+    }
+    const hi = CODE_CHARS.indexOf(body[i]), lo = CODE_CHARS.indexOf(body[i + 1]);
+    if (hi < 0 || lo < 0) throw new Error("bad code");
+    i += 2;
+    const n = hi * CODE_CHARS.length + lo;
+    return n === 0 ? null : LOADOUT_CODE_IDS[n - 1] ?? null;
+  };
+  const readList = () => {
+    const list = [];
+    while (i < body.length && body[i] !== ".") { const id = readId(); if (id) list.push(id); }
+    i++; // "." 건너뜀
+    return list;
+  };
+  const w = {};
+  CATEGORIES.weapon.loadoutSlots.forEach((slotDef) => {
+    w[slotDef.slotKey] = [];
+    for (let k = 0; k < slotDef.max; k++) {
+      if (body[i] === "_") { i++; w[slotDef.slotKey].push(null); continue; }
+      const slot = { id: readId(), a: readId(), a2: null };
+      if (body[i] === "~") { i++; slot.a2 = readId(); }
+      w[slotDef.slotKey].push(slot);
+    }
+  });
+  if (body[i] !== ".") throw new Error("bad code");
+  i++;
+  return { w, f: readList(), t: readList() };
 }
 
 function base64UrlToBytes(str) {
@@ -4623,18 +4677,10 @@ function base64UrlToBytes(str) {
   return Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
 }
 
-async function encodeLoadoutCode(obj) {
-  const stream = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-  return LOADOUT_CODE_PREFIX + bytesToBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
-}
-
 // 붙여넣은 글에서 코드를 찾아 해석(앞뒤에 다른 글이 섞여 있어도 됨). 옛 링크 형식도 지원.
-async function decodeLoadoutCode(text) {
-  const code = text.match(/HSD1-([A-Za-z0-9_-]+)/);
-  if (code) {
-    const stream = new Blob([base64UrlToBytes(code[1])]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return JSON.parse(await new Response(stream).text());
-  }
+function decodeLoadoutCode(text) {
+  const code = text.match(/HSD-([0-9A-Za-z_~.()]+)/);
+  if (code) return parseLoadoutCodeBody(code[1]);
   const oldLink = text.match(/loadout=([A-Za-z0-9_-]+)/);
   if (oldLink) return JSON.parse(new TextDecoder().decode(base64UrlToBytes(oldLink[1])));
   throw new Error("no loadout code");
@@ -4644,22 +4690,22 @@ function isSerializedLoadoutEmpty(obj) {
   return Object.values(obj.w).every((slots) => slots.every((s) => !s)) && !obj.f.length && !obj.t.length;
 }
 
-async function copyLoadoutCode() {
+function copyLoadoutCode() {
   const obj = serializeCurrentLoadout();
   if (isSerializedLoadoutEmpty(obj)) {
     showToast("로드아웃이 비어 있습니다.");
     return;
   }
-  const code = await encodeLoadoutCode(obj);
+  const code = encodeLoadoutCode(obj);
   navigator.clipboard.writeText(code)
     .then(() => showToast("로드아웃 코드를 복사했습니다.", "info"))
     .catch(() => window.prompt("아래 코드를 복사하세요.", code));
 }
 
 // 받은 코드(또는 옛 공유 링크)를 해석해 로드아웃에 적용 — 지금 로드아웃이 있으면 확인 후
-async function loadSharedLoadout(text) {
+function loadSharedLoadout(text) {
   let obj = null;
-  try { obj = await decodeLoadoutCode(text); } catch { /* 아래에서 처리 */ }
+  try { obj = decodeLoadoutCode(text); } catch { /* 아래에서 처리 */ }
   if (!obj || !obj.w) { showToast("로드아웃 코드를 읽지 못했습니다."); return; }
   if (!isSerializedLoadoutEmpty(serializeCurrentLoadout())
       && !window.confirm("받은 로드아웃을 불러올까요? 지금 로드아웃은 사라집니다.")) return;

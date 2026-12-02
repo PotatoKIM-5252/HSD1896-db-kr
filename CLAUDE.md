@@ -76,6 +76,14 @@ The user continues work from different devices (desktop, tablet), and cloud sess
 - Pushing the development branch does not deploy. Only `main` deploys (GitHub Pages), so merge into `main` and push it only when the user says "배포해" or "푸시해".
 - At the start of a session, fetch the development branch and continue from it.
 
+## Loadout code ID table (`js/loadout-code-ids.js`)
+
+Shared loadout codes (`HSD-…`) store each item, variant, and ammo as its position in `LOADOUT_CODE_IDS`.
+
+- When adding a new item, weapon variant, or ammo id to `js/data.js`, append that id to the **end** of `LOADOUT_CODE_IDS`.
+- Never reorder or delete entries, even for removed items; codes people already posted would decode to the wrong items.
+- A missing id still works (the code falls back to the full id) but makes codes longer.
+
 ## Update log (CHANGELOG in `js/app.js`)
 
 The user-facing update log is the `CHANGELOG` array in `js/app.js`. Entries are shown in the site's update-log popup, so write them for site visitors, not for developers.
