@@ -3406,6 +3406,8 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   .item-card:hover { transform: none; }
   .item-card-img { height: 64px; }
   .item-card-name { font-size: 13px; }
+  /* 2열 카드는 좁아서 영문명이 잘리므로 한글명만(영문은 상세 창에서 확인) */
+  .item-card-name-en { display: none; }
 
   /* 아이템 상세: 목록 아래가 아니라 전체 화면으로 열기 */
   #item-detail-panel:not([hidden]) { position: fixed; inset: 0; z-index: 70; width: auto; max-height: none; margin: 0; border-radius: 0; border: none; overflow-y: auto; padding: 16px 14px 32px; }

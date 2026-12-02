@@ -1357,6 +1357,11 @@ function displayName(item) {
   return item.nameKo ? `${item.nameKo} (${item.name})` : item.name;
 }
 
+// 카드 이름: displayName과 같은 표기지만 영문 부분을 따로 감싸서, 좁은 모바일 카드에선 CSS로 숨김
+function cardNameHTML(item) {
+  return item.nameKo ? `${item.nameKo}<span class="item-card-name-en"> (${item.name})</span>` : item.name;
+}
+
 // ITEMS를 "모무기 + 모든 파생형"이 각각 독립된 카드로 검색/필터링 되도록 평탄화한 리스트로 변환.
 // 파생형은 _trueParentId(원 무기 id), _variantIndex(자세히 보기 탭 인덱스, 0=모무기)를 함께 갖는다.
 function getFlattenedWeaponItems() {
@@ -1552,7 +1557,7 @@ function createItemCard(item) {
   if (item.category === "weapon") {
     card.innerHTML = `
       ${imgHTML}
-      <div class="item-card-name" title="${displayName(item)}">${displayName(item)}</div>
+      <div class="item-card-name" title="${displayName(item)}">${cardNameHTML(item)}</div>
       <div class="item-card-meta">
         <span class="item-card-slots"><img src="images/ui/slot_${item.slotSize || 1}.png" alt="${item.slotSize}칸" class="slot-icon"></span>
         ${item.scarce
@@ -1576,7 +1581,7 @@ function createItemCard(item) {
       .filter(Boolean);
     card.innerHTML = `
       ${imgHTML}
-      <div class="item-card-name" title="${displayName(item)}">${displayName(item)}</div>
+      <div class="item-card-name" title="${displayName(item)}">${cardNameHTML(item)}</div>
       <div class="item-card-meta">
         <div class="item-card-trait-tags">${tagIcons.map((t) => `<img src="${t.image}" alt="${t.label}" title="${t.label}" class="trait-tag-icon">`).join("")}</div>
         ${item.traitTags && item.traitTags.includes("scarce")
@@ -1586,7 +1591,7 @@ function createItemCard(item) {
   } else {
     card.innerHTML = `
       ${imgHTML}
-      <div class="item-card-name" title="${displayName(item)}">${displayName(item)}</div>
+      <div class="item-card-name" title="${displayName(item)}">${cardNameHTML(item)}</div>
       <div class="item-card-category">${cat ? cat.label : item.category}</div>`;
   }
 
