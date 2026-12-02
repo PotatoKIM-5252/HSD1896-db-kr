@@ -1528,20 +1528,31 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 /* ===================== 로드아웃 빌더 ===================== */
 
+/* 장비판 아래 버튼 — 랜덤 로드아웃 / 코드 공유 / 기타 세 묶음을 같은 모양의 상자로 나란히 */
 #loadout-actions {
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-top: 16px;
 }
 
-#random-loadout-col {
+.loadout-action-group {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  gap: 10px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 14px;
 }
+
+.loadout-action-title { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.loadout-action-buttons { display: flex; gap: 8px; }
+.loadout-action-buttons button { flex: 1; }
+.loadout-action-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); }
+
+#random-switch-row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 
 #random-slot6-switch, #random-scarce-switch {
   display: flex;
@@ -1595,7 +1606,6 @@ button { font-family: var(--font-body); cursor: pointer; }
 #random-maxprice-row {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 4px;
   width: 100%;
 }
@@ -1628,14 +1638,12 @@ button { font-family: var(--font-body); cursor: pointer; }
 }
 
 #random-minprice-range, #random-maxprice-range {
-  width: 130px;
+  width: 100%;
   accent-color: var(--accent);
   display: block;
 }
 
 #filter-toggle-btn { display: none; }
-
-#loadout-left-col { display: flex; flex-direction: column; gap: 8px; }
 
 #clear-loadout-btn, #copy-loadout-code-btn, #load-loadout-code-btn, #random-loadout-btn, #goto-analysis-btn {
   border-radius: var(--radius);
@@ -3437,8 +3445,8 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   #loadout-equipment-panel { order: 1; width: 100%; padding: 14px; }
   #loadout-picker-panel { order: 2; }
   /* 하단 버튼: 좁은 칸에서 글자 중간이 아니라 단어 단위로 줄바꿈 */
+  #loadout-actions { grid-template-columns: 1fr; gap: 10px; }
   #loadout-actions button { word-break: keep-all; }
-  #loadout-left-col button { padding: 10px 12px; }
   #loadout-picker-panel:has(#picker-empty-state:not([hidden])) { display: none; }
   #loadout-picker-panel:has(#picker-content:not([hidden])) { position: fixed; inset: 0; z-index: 70; max-height: none; min-height: 0; border-radius: 0; border: none; padding: 0 12px 24px; overflow-y: auto; overscroll-behavior: contain; }
   /* 목록만 작은 칸 안에서 스크롤되면 잘려 보여서, 선택 창 전체가 한 페이지처럼 스크롤되게 함. 제목·닫기는 위에 고정 */
