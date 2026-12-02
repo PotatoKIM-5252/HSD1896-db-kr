@@ -562,7 +562,8 @@ function init() {
     if (state.randomMaxPrice < state.randomMinPrice) syncMinPrice(state.randomMaxPrice);
   });
   document.getElementById("goto-analysis-btn").addEventListener("click", () => switchTab("analysis"));
-  document.getElementById("share-loadout-btn").addEventListener("click", copyLoadoutShareLink);
+  document.getElementById("copy-loadout-code-btn").addEventListener("click", copyLoadoutCode);
+  document.getElementById("load-loadout-code-btn").addEventListener("click", promptLoadLoadoutCode);
   document.getElementById("filter-toggle-btn").addEventListener("click", () => {
     document.getElementById("search-controls").classList.toggle("filters-open");
     updateFilterToggleLabel();
@@ -4605,34 +4606,71 @@ function applySerializedLoadout(obj) {
 }
 
 // -------------------------------------------------------------------------
-// 공유 링크 — #item=<아이템 id> 는 상세를 열고, #loadout=<인코딩된 로드아웃> 은 그 로드아웃을 불러옴.
-// 로드아웃은 커뮤니티 업로드와 같은 직렬화 형식을 base64url로 줄여서 주소에 담는다(아이디는 모두 영문).
+// 공유 — #item=<아이템 id> 주소는 상세를 엶. 로드아웃은 "코드"(HSD1-…)로 주고받는다
+// (갤러리 등 링크 게시가 막힌 곳에 글로 올릴 수 있게). 코드는 커뮤니티 업로드와 같은 직렬화 JSON을
+// deflate-raw로 압축해 base64url로 만든 것. 이미 퍼진 옛 링크(#loadout=<base64 JSON>)도 계속 읽는다.
 // -------------------------------------------------------------------------
-function encodeLoadoutForUrl(obj) {
-  return btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const LOADOUT_CODE_PREFIX = "HSD1-";
+
+function bytesToBase64Url(bytes) {
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function decodeLoadoutFromUrl(str) {
+function base64UrlToBytes(str) {
   const b64 = str.replace(/-/g, "+").replace(/_/g, "/");
-  return JSON.parse(atob(b64 + "===".slice((b64.length + 3) % 4)));
+  return Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), (c) => c.charCodeAt(0));
+}
+
+async function encodeLoadoutCode(obj) {
+  const stream = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  return LOADOUT_CODE_PREFIX + bytesToBase64Url(new Uint8Array(await new Response(stream).arrayBuffer()));
+}
+
+// 붙여넣은 글에서 코드를 찾아 해석(앞뒤에 다른 글이 섞여 있어도 됨). 옛 링크 형식도 지원.
+async function decodeLoadoutCode(text) {
+  const code = text.match(/HSD1-([A-Za-z0-9_-]+)/);
+  if (code) {
+    const stream = new Blob([base64UrlToBytes(code[1])]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return JSON.parse(await new Response(stream).text());
+  }
+  const oldLink = text.match(/loadout=([A-Za-z0-9_-]+)/);
+  if (oldLink) return JSON.parse(new TextDecoder().decode(base64UrlToBytes(oldLink[1])));
+  throw new Error("no loadout code");
 }
 
 function isSerializedLoadoutEmpty(obj) {
   return Object.values(obj.w).every((slots) => slots.every((s) => !s)) && !obj.f.length && !obj.t.length;
 }
 
-function copyLoadoutShareLink() {
+async function copyLoadoutCode() {
   const obj = serializeCurrentLoadout();
   if (isSerializedLoadoutEmpty(obj)) {
     showToast("로드아웃이 비어 있습니다.");
     return;
   }
-  // 앞의 https:// 는 빼고 복사 — 디시 갤러리처럼 링크(https) 게시가 막힌 곳에도 글로 올릴 수 있게.
-  // 받는 쪽은 주소창에 붙여넣으면 브라우저가 https로 연다(github.io는 https 강제)
-  const url = `${location.host}${location.pathname}#loadout=${encodeLoadoutForUrl(obj)}`;
-  navigator.clipboard.writeText(url)
-    .then(() => showToast("공유 링크를 복사했습니다.", "info"))
-    .catch(() => window.prompt("아래 링크를 복사하세요.", url));
+  const code = await encodeLoadoutCode(obj);
+  navigator.clipboard.writeText(code)
+    .then(() => showToast("로드아웃 코드를 복사했습니다.", "info"))
+    .catch(() => window.prompt("아래 코드를 복사하세요.", code));
+}
+
+// 받은 코드(또는 옛 공유 링크)를 해석해 로드아웃에 적용 — 지금 로드아웃이 있으면 확인 후
+async function loadSharedLoadout(text) {
+  let obj = null;
+  try { obj = await decodeLoadoutCode(text); } catch { /* 아래에서 처리 */ }
+  if (!obj || !obj.w) { showToast("로드아웃 코드를 읽지 못했습니다."); return; }
+  if (!isSerializedLoadoutEmpty(serializeCurrentLoadout())
+      && !window.confirm("받은 로드아웃을 불러올까요? 지금 로드아웃은 사라집니다.")) return;
+  applySerializedLoadout(obj);
+  switchTab("loadout");
+  showToast("로드아웃을 불러왔습니다.", "info");
+}
+
+function promptLoadLoadoutCode() {
+  const text = window.prompt("받은 로드아웃 코드를 붙여넣으세요.");
+  if (text && text.trim()) loadSharedLoadout(text);
 }
 
 function applyUrlHash() {
@@ -4640,16 +4678,9 @@ function applyUrlHash() {
   const sharedLoadout = params.get("loadout");
   const itemId = params.get("item");
   if (sharedLoadout) {
-    // 불러온 뒤에는 주소에서 지움 — 남겨두면 이후 수정한 로드아웃이 새로고침 때 다시 덮어써짐
+    // 이미 퍼진 옛 공유 링크 지원. 불러온 뒤에는 주소에서 지움 — 남겨두면 이후 수정한 로드아웃이 새로고침 때 다시 덮어써짐
     history.replaceState(null, "", location.pathname + location.search);
-    let obj = null;
-    try { obj = decodeLoadoutFromUrl(sharedLoadout); } catch { /* 아래에서 처리 */ }
-    if (!obj) { showToast("공유 링크의 로드아웃을 읽지 못했습니다."); return; }
-    if (!isSerializedLoadoutEmpty(serializeCurrentLoadout())
-        && !window.confirm("공유된 로드아웃을 불러올까요? 지금 로드아웃은 사라집니다.")) return;
-    applySerializedLoadout(obj);
-    switchTab("loadout");
-    showToast("공유된 로드아웃을 불러왔습니다.", "info");
+    loadSharedLoadout(`loadout=${sharedLoadout}`);
   } else if (itemId) {
     // 검색 카드와 같은 목록에서 찾아서, 파생형 카드로 연 상세도 그대로 열리게 함
     const item = getFlattenedWeaponItems().find((i) => i.id === itemId);

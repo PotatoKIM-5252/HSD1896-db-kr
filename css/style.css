@@ -1637,7 +1637,7 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 #loadout-left-col { display: flex; flex-direction: column; gap: 8px; }
 
-#clear-loadout-btn, #share-loadout-btn, #random-loadout-btn, #goto-analysis-btn {
+#clear-loadout-btn, #copy-loadout-code-btn, #load-loadout-code-btn, #random-loadout-btn, #goto-analysis-btn {
   border-radius: var(--radius);
   font-size: 13px;
   font-weight: 500;
@@ -1650,7 +1650,7 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 #clear-loadout-btn:hover { border-color: var(--danger); color: var(--danger-strong); }
 
-#random-loadout-btn:hover, #share-loadout-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
+#random-loadout-btn:hover, #copy-loadout-code-btn:hover, #load-loadout-code-btn:hover { border-color: var(--accent); color: var(--accent-strong); }
 
 #goto-analysis-btn {
   background: var(--accent);
