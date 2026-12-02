@@ -1528,30 +1528,20 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 /* ===================== 로드아웃 빌더 ===================== */
 
-/* 장비판 아래 버튼 — 랜덤 로드아웃 / 코드 공유 / 기타 세 묶음을 같은 모양의 상자로 나란히 */
+/* 장비판 버튼 — 장비판 상자 안 맨 아래에 구분선을 두고 촘촘하게(장비판 폭을 넘지 않게) */
 #loadout-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.loadout-action-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  padding: 14px;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
-.loadout-action-title { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.loadout-action-group { display: flex; flex-direction: column; gap: 8px; }
 .loadout-action-buttons { display: flex; gap: 8px; }
-#loadout-actions .loadout-action-buttons button { flex: 1; padding-left: 8px; padding-right: 8px; }
-.loadout-action-group button { word-break: keep-all; }
-.loadout-action-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); }
+#loadout-actions button { word-break: keep-all; font-size: 12px; padding: 8px 10px; }
+#loadout-actions .loadout-action-buttons button { flex: 1; }
 
 #random-switch-row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 
@@ -2084,6 +2074,15 @@ button { font-family: var(--font-body); cursor: pointer; }
   max-height: 78vh;
 }
 
+/* 나란히 배치(데스크톱·태블릿)에서는 선택 창 높이를 장비판 높이에 맞춤 — contain: size로 선택 창 내용(긴 목록)이
+   줄 높이를 늘리지 않게 하고, stretch로 장비판 높이만큼 늘림. 목록은 안에서 스크롤 */
+@media (min-width: 641px) {
+  #loadout-layout { align-items: stretch; }
+  #loadout-picker-panel { contain: size; min-height: 0; max-height: none; }
+  /* 장비판 버튼(두 개씩 한 줄)이 줄바꿈되지 않는 최소 폭 */
+  #loadout-equipment-panel { min-width: 340px; }
+}
+
 #picker-empty-state {
   flex: 1;
   display: flex;
@@ -2513,9 +2512,9 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 .equip-row-price img { width: 14px; height: 14px; }
 
+/* 태블릿: 나란히 배치는 유지하고, 장비판은 내용 폭(약 340px)으로 고정, 나머지를 선택 창이 씀 */
 @media (max-width: 900px) {
-  #loadout-layout { flex-direction: column; }
-  #loadout-picker-panel { max-height: 60vh; }
+  #loadout-equipment-panel { flex: 0 0 340px; }
 }
 
 /* 자세히 보기 그래프 — 보장킬 세로선 마우스오버 시 커서 옆 안내 */
@@ -3443,10 +3442,10 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   .utility-fab-btn { padding: 8px 14px; font-size: 12px; box-shadow: none; }
 
   /* 로드아웃: 장비판 먼저, 빈 선택 패널 숨김, 칸 누르면 선택 창 전체 화면 */
+  #loadout-layout { flex-direction: column; }
   #loadout-equipment-panel { order: 1; width: 100%; padding: 14px; }
   #loadout-picker-panel { order: 2; }
   /* 하단 버튼: 좁은 칸에서 글자 중간이 아니라 단어 단위로 줄바꿈 */
-  #loadout-actions { grid-template-columns: 1fr; gap: 10px; }
   #loadout-picker-panel:has(#picker-empty-state:not([hidden])) { display: none; }
   #loadout-picker-panel:has(#picker-content:not([hidden])) { position: fixed; inset: 0; z-index: 70; max-height: none; min-height: 0; border-radius: 0; border: none; padding: 0 12px 24px; overflow-y: auto; overscroll-behavior: contain; }
   /* 목록만 작은 칸 안에서 스크롤되면 잘려 보여서, 선택 창 전체가 한 페이지처럼 스크롤되게 함. 제목·닫기는 위에 고정 */

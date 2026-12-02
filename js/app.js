@@ -4093,7 +4093,10 @@ function renderEquipmentPanel() {
 }
 
 function renderLoadoutBoard() {
+  // 장비판 버튼 묶음은 장비판 상자 안 맨 아래에 둠 — 장비판을 새로 그리면(innerHTML 초기화) 빠지므로 다시 붙임
+  const actions = document.getElementById("loadout-actions");
   renderEquipmentPanel();
+  document.getElementById("loadout-equipment-panel").appendChild(actions);
   // 로드아웃이 바뀌는 모든 경로가 여기를 거치므로, 그릴 때마다 브라우저에 자동 저장
   saveCurrentLoadoutLocal();
 }
