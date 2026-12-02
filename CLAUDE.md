@@ -99,3 +99,4 @@ The user-facing update log is the `CHANGELOG` array in `js/app.js`. Entries are 
 - **Date:** use today's real date from the `date` command, never an assumed one.
 - **Merging into a previous entry:** when the user says to merge new work into the last entry ("저번 내역에 합치고"), edit that entry's lines instead of adding a new date.
 - Add entries only when the change is going out (deploy), and only for user-visible changes.
+- Don't add a new entry for a follow-up fix to something just deployed (e.g. cleaning up the layout of a feature released the same day); the user treats it as part of the earlier entry.
