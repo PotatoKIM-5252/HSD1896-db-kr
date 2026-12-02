@@ -4644,8 +4644,8 @@ function applyUrlHash() {
     switchTab("loadout");
     showToast("공유된 로드아웃을 불러왔습니다.", "info");
   } else if (itemId) {
-    // 파생형 아이디로 들어와도 모무기 상세를 엶(파생형은 상세 안에서 고름)
-    const item = ITEMS.find((i) => i.id === itemId || i.variants?.some((v) => v.id === itemId));
+    // 검색 카드와 같은 목록에서 찾아서, 파생형 카드로 연 상세도 그대로 열리게 함
+    const item = getFlattenedWeaponItems().find((i) => i.id === itemId);
     if (!item) return;
     switchTab("search");
     renderItemDetail(item);
