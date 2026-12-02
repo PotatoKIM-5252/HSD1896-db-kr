@@ -5344,8 +5344,7 @@ const AMMO_TYPES = {
     ohkRange: { guaranteed: 15.9 },
   },
 
-  // 드릴링 쇼티/해칫 전용 — 총열 길이가 달라 슬러그 한방컷 거리가 본체와 다를 수 있으나
-  // 아직 실측 전이라 ohkRange 비워둠(측정되면 채울 것). 그 외 스탯은 drilling_slug와 동일.
+  // 드릴링 쇼티/해칫 전용 — 총열이 짧아 슬러그 피해·한방컷 거리가 본체와 다름(쇼티 그룹 값)
   drilling_shorty_slug: {
     label: "슬러그",
     category: "shotgun",
@@ -5354,7 +5353,8 @@ const AMMO_TYPES = {
     icon: "●",
     description: "슬러그 - 단일 탄자. 사거리·관통력 증가, 예비탄 감소.",
     cost: 40, // 2.9 패치로 슬러그 가격 65 → 40으로 인하
-    statOverrides: { damage: 179, spread: 65, ammoExtra: 3 },
+    // 피해 157: 본체(179)를 복사해 두었던 값을 게임 확인으로 정정(사용자 확인, 시트 쇼티 그룹과 일치)
+    statOverrides: { damage: 157, spread: 65, ammoExtra: 3 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
     // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
     ohkRange: { guaranteed: 11.2 },
