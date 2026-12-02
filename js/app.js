@@ -557,6 +557,8 @@ function init() {
     if (state.randomMaxPrice < state.randomMinPrice) syncMinPrice(state.randomMaxPrice);
   });
   document.getElementById("goto-analysis-btn").addEventListener("click", () => switchTab("analysis"));
+  document.getElementById("share-loadout-btn").addEventListener("click", copyLoadoutShareLink);
+  window.addEventListener("hashchange", applyUrlHash);
   document.getElementById("clear-compare-btn").addEventListener("click", () => {
     state.compareEntries = [];
     renderAnalysis();
@@ -638,6 +640,8 @@ function init() {
   renderItemGrid();
   // 마지막으로 짠 로드아웃이 저장돼 있으면 불러옴(없으면 빈 장비판)
   if (!restoreSavedLoadout()) renderLoadoutBoard();
+  // 공유 링크(#item=… / #loadout=…)로 들어온 경우 해당 화면을 엶
+  applyUrlHash();
 
   // #item-grid의 실제 가용 폭이 바뀔 때마다(창 크기 변경, 자세히 보기 패널 열림/닫힘 등)
   // 검색창/필터 영역 폭을 카드 칸 수에 맞춰 재계산
@@ -1630,6 +1634,8 @@ function hideHoverPreview() {
 // -------------------------------------------------------------------------
 function renderItemDetail(item) {
   const panel = document.getElementById("item-detail-panel");
+  // 주소창에 현재 아이템을 남겨 그대로 복사해 공유할 수 있게 함(#item=아이디)
+  history.replaceState(null, "", `#item=${item.id}`);
   const wasHidden = panel.hidden;
   panel.hidden = false;
   // 모바일에서는 상세가 전체 화면으로 열리므로, 새로 열 때 맨 위부터 보이게 함
@@ -1667,6 +1673,7 @@ function renderItemDetail(item) {
 function bindDetailClose(panel) {
   panel.querySelector("#detail-close-btn")?.addEventListener("click", () => {
     panel.hidden = true;
+    history.replaceState(null, "", location.pathname + location.search);
     if (state.charts.detail) { state.charts.detail.destroy(); state.charts.detail = null; }
   });
 }
@@ -4568,6 +4575,59 @@ function applySerializedLoadout(obj) {
     .filter((id) => findItemById(id)).slice(0, TRAIT_MAX_COUNT);
   renderLoadoutBoard();
   return true;
+}
+
+// -------------------------------------------------------------------------
+// 공유 링크 — #item=<아이템 id> 는 상세를 열고, #loadout=<인코딩된 로드아웃> 은 그 로드아웃을 불러옴.
+// 로드아웃은 커뮤니티 업로드와 같은 직렬화 형식을 base64url로 줄여서 주소에 담는다(아이디는 모두 영문).
+// -------------------------------------------------------------------------
+function encodeLoadoutForUrl(obj) {
+  return btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeLoadoutFromUrl(str) {
+  const b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+  return JSON.parse(atob(b64 + "===".slice((b64.length + 3) % 4)));
+}
+
+function isSerializedLoadoutEmpty(obj) {
+  return Object.values(obj.w).every((slots) => slots.every((s) => !s)) && !obj.f.length && !obj.t.length;
+}
+
+function copyLoadoutShareLink() {
+  const obj = serializeCurrentLoadout();
+  if (isSerializedLoadoutEmpty(obj)) {
+    showToast("로드아웃이 비어 있습니다.");
+    return;
+  }
+  const url = `${location.origin}${location.pathname}#loadout=${encodeLoadoutForUrl(obj)}`;
+  navigator.clipboard.writeText(url)
+    .then(() => showToast("공유 링크를 복사했습니다.", "info"))
+    .catch(() => window.prompt("아래 링크를 복사하세요.", url));
+}
+
+function applyUrlHash() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const sharedLoadout = params.get("loadout");
+  const itemId = params.get("item");
+  if (sharedLoadout) {
+    // 불러온 뒤에는 주소에서 지움 — 남겨두면 이후 수정한 로드아웃이 새로고침 때 다시 덮어써짐
+    history.replaceState(null, "", location.pathname + location.search);
+    let obj = null;
+    try { obj = decodeLoadoutFromUrl(sharedLoadout); } catch { /* 아래에서 처리 */ }
+    if (!obj) { showToast("공유 링크의 로드아웃을 읽지 못했습니다."); return; }
+    if (!isSerializedLoadoutEmpty(serializeCurrentLoadout())
+        && !window.confirm("공유된 로드아웃을 불러올까요? 지금 로드아웃은 사라집니다.")) return;
+    applySerializedLoadout(obj);
+    switchTab("loadout");
+    showToast("공유된 로드아웃을 불러왔습니다.", "info");
+  } else if (itemId) {
+    // 파생형 아이디로 들어와도 모무기 상세를 엶(파생형은 상세 안에서 고름)
+    const item = ITEMS.find((i) => i.id === itemId || i.variants?.some((v) => v.id === itemId));
+    if (!item) return;
+    switchTab("search");
+    renderItemDetail(item);
+  }
 }
 
 function showCommunitySaveMsg(text, isError) {
