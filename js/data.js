@@ -4497,9 +4497,8 @@ const AMMO_TYPES = {
     // 샷건은 펠릿 분산 방식이라 거리별 감쇠 곡선(falloff) 데이터가 없음 — 그래프 미표시
     statOverrides: { damage: 163, spread: 75, ammoExtra: 4 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
-    // ⚠ 게임 내에서 정확히 14미터 지점에 서서 쏠 방법이 없음 — 13.9m까지만 확인됨(사용자 확인).
-    // 14m에서도 한방일 가능성이 높지만 정확히 그 지점에서 쏠 수 없음 — 보수적으로 13.9로 기록.
-    ohkRange: { guaranteed: 13.9 },
+    // 2.9 데미지표 소수점 행(시트 1073행: 13m 152.1 / 14m 149, 반올림) 기준: 13.9(대략 실측) → 13.7 (사용자 확인)
+    ohkRange: { guaranteed: 13.7 },
   },
 
   homestead78_shells: {
@@ -4567,7 +4566,8 @@ const AMMO_TYPES = {
     // 샷건은 펠릿 분산 방식이라 거리별 감쇠 곡선(falloff) 데이터가 없음 — 그래프 미표시
     statOverrides: { damage: 195, spread: 70, ammoExtra: 8 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
-    ohkRange: { guaranteed: 13 },
+    // 시트에 홈스테드 행은 없음 — 라이벌·터미누스·버제스 그룹과 같은 13.7로 수정(사용자 지시)
+    ohkRange: { guaranteed: 13.7 },
   },  rival78_shells: {
     label: "Shells",
     category: "shotgun",
@@ -4684,8 +4684,9 @@ const AMMO_TYPES = {
     description: "슬러그 - 단일 탄자. 사거리·관통력 증가, 예비탄 감소.",
     cost: 130,
     statOverrides: { damage: 157, spread: 150, ammoExtra: 3 },
-    // 근접무기(메이스) 부착 파생형이라 총열은 본체와 동일 — 본체(Rival 78)와 같은 한방컷 거리 적용(사용자 확인)
-    ohkRange: { guaranteed: 13 },
+    // 메이스는 라이벌 쇼티와 같은 총열(벅샷도 rival78shorty_shells 공유)로 보고 쇼티 그룹 값 적용(사용자 판단)
+    // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146, 반올림) 기준 11.2
+    ohkRange: { guaranteed: 11.2 },
   },
 
   // ⚠ Rival 78 Shorty 전용 탄약 (위키 실측치 기준. 가격/예비탄은 Update 2.8.1로 위키 페이지가 아직 안 바뀐 부분을 패치노트로 보정: 가격 125→145, 기본탄 예비 6→4)
@@ -5231,9 +5232,8 @@ const AMMO_TYPES = {
     // 샷건은 펠릿 분산 방식이라 거리별 감쇠 곡선(falloff) 데이터가 없음 — 그래프 미표시
     statOverrides: { damage: 165, spread: 75, ammoExtra: 8 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
-    // ⚠ 게임 내에서 정확히 14미터 지점에 서서 쏠 방법이 없음 — 13.9m까지만 확인됨(사용자 확인).
-    // 14m에서도 한방일 가능성이 높지만 정확히 그 지점에서 쏠 수 없음 — 보수적으로 13.9로 기록.
-    ohkRange: { guaranteed: 13.9 },
+    // 2.9 데미지표 소수점 행(시트 1073행: 13m 152.1 / 14m 149, 반올림) 기준: 13.9(대략 실측) → 13.7 (사용자 확인)
+    ohkRange: { guaranteed: 13.7 },
   },
 
   // ⚠ Terminus Shorty 전용 탄약 (위키 실측치 기준)
