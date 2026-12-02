@@ -4627,7 +4627,9 @@ function copyLoadoutShareLink() {
     showToast("로드아웃이 비어 있습니다.");
     return;
   }
-  const url = `${location.origin}${location.pathname}#loadout=${encodeLoadoutForUrl(obj)}`;
+  // 앞의 https:// 는 빼고 복사 — 디시 갤러리처럼 링크(https) 게시가 막힌 곳에도 글로 올릴 수 있게.
+  // 받는 쪽은 주소창에 붙여넣으면 브라우저가 https로 연다(github.io는 https 강제)
+  const url = `${location.host}${location.pathname}#loadout=${encodeLoadoutForUrl(obj)}`;
   navigator.clipboard.writeText(url)
     .then(() => showToast("공유 링크를 복사했습니다.", "info"))
     .catch(() => window.prompt("아래 링크를 복사하세요.", url));
