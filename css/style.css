@@ -1633,6 +1633,8 @@ button { font-family: var(--font-body); cursor: pointer; }
   display: block;
 }
 
+#filter-toggle-btn { display: none; }
+
 #loadout-left-col { display: flex; flex-direction: column; gap: 8px; }
 
 #clear-loadout-btn, #share-loadout-btn, #random-loadout-btn, #goto-analysis-btn {
@@ -3397,6 +3399,9 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   #weapon-filters, #tool-filters, #consumable-filters, #trait-filters { padding: 10px 12px; gap: 8px; }
   .weapon-filter-group { gap: 4px; }
   #item-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  /* 필터는 기본으로 접어 두고 버튼으로 펼침(펼치면 첫 화면을 거의 다 차지해서) */
+  #filter-toggle-btn { display: block; width: 100%; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--border-strong); background: var(--bg-card); color: var(--text-secondary); font-size: 13px; text-align: left; }
+  #search-controls:not(.filters-open) :is(#weapon-filters, #tool-filters, #consumable-filters, #trait-filters) { display: none !important; }
   .item-card { padding: 10px; }
   .item-card:hover { transform: none; }
   .item-card-img { height: 64px; }

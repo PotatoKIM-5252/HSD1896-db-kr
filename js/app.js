@@ -558,6 +558,10 @@ function init() {
   });
   document.getElementById("goto-analysis-btn").addEventListener("click", () => switchTab("analysis"));
   document.getElementById("share-loadout-btn").addEventListener("click", copyLoadoutShareLink);
+  document.getElementById("filter-toggle-btn").addEventListener("click", () => {
+    document.getElementById("search-controls").classList.toggle("filters-open");
+    updateFilterToggleLabel();
+  });
   window.addEventListener("hashchange", applyUrlHash);
   document.getElementById("clear-compare-btn").addEventListener("click", () => {
     state.compareEntries = [];
@@ -1455,6 +1459,19 @@ function renderItemGrid() {
   }
   items.forEach((item) => grid.appendChild(createItemCard(item)));
   syncSearchControlsWidth();
+  updateFilterToggleLabel();
+}
+
+// 모바일 필터 접기 버튼 문구 — 접혀 있어도 필터가 걸려 있는지 알 수 있게 선택 개수 표시
+function updateFilterToggleLabel() {
+  const btn = document.getElementById("filter-toggle-btn");
+  if (!btn) return;
+  const filterState = {
+    tool: state.toolFilters, consumable: state.consumableFilters, trait: state.traitFilters,
+  }[state.filterCategory] || state.weaponFilters;
+  const count = Object.values(filterState).reduce((n, set) => n + set.size, 0);
+  const open = document.getElementById("search-controls").classList.contains("filters-open");
+  btn.textContent = `${open ? "필터 접기 ▴" : "필터 펼치기 ▾"}${count ? ` · ${count}개 선택됨` : ""}`;
 }
 
 // 검색창/필터 영역(#search-controls) 폭을 카드가 실제로 몇 칸 들어가는지에 맞춰 조정.
