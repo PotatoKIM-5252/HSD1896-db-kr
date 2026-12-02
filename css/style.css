@@ -3450,4 +3450,8 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
 /* 터치 기기: 마우스 올림 미리보기가 탭 뒤에 남지 않게 */
 @media (hover: none) {
   #hover-preview { display: none !important; }
+  /* 아이콘만 있는 필터는 이름이 마우스를 올려야 보이는 title 툴팁뿐이라, 터치 기기에선 아이콘 아래에 이름을 표시 */
+  .filter-chip-icon { flex-direction: column; gap: 3px; padding: 6px 8px; border-radius: 12px; }
+  .filter-chip-icon::after { content: attr(title); font-size: 10px; line-height: 1.2; color: var(--text-muted); white-space: nowrap; }
+  .filter-chip-icon.active::after { color: var(--text-primary); }
 }
