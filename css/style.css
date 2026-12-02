@@ -1549,7 +1549,8 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 .loadout-action-title { font-size: 12px; font-weight: 600; color: var(--text-muted); }
 .loadout-action-buttons { display: flex; gap: 8px; }
-.loadout-action-buttons button { flex: 1; }
+#loadout-actions .loadout-action-buttons button { flex: 1; padding-left: 8px; padding-right: 8px; }
+.loadout-action-group button { word-break: keep-all; }
 .loadout-action-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-muted); }
 
 #random-switch-row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
@@ -3446,7 +3447,6 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   #loadout-picker-panel { order: 2; }
   /* 하단 버튼: 좁은 칸에서 글자 중간이 아니라 단어 단위로 줄바꿈 */
   #loadout-actions { grid-template-columns: 1fr; gap: 10px; }
-  #loadout-actions button { word-break: keep-all; }
   #loadout-picker-panel:has(#picker-empty-state:not([hidden])) { display: none; }
   #loadout-picker-panel:has(#picker-content:not([hidden])) { position: fixed; inset: 0; z-index: 70; max-height: none; min-height: 0; border-radius: 0; border: none; padding: 0 12px 24px; overflow-y: auto; overscroll-behavior: contain; }
   /* 목록만 작은 칸 안에서 스크롤되면 잘려 보여서, 선택 창 전체가 한 페이지처럼 스크롤되게 함. 제목·닫기는 위에 고정 */
