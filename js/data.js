@@ -4382,7 +4382,8 @@ const AMMO_TYPES = {
     statOverrides: { damage: 179, spread: 95, ammoExtra: 5 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 15 → 15.8)
-    ohkRange: { guaranteed: 15.8 },
+    // 2.9 데미지표 소수점 행(시트 1067행: 15m 152.1 / 20m 140) 기준 정밀화: 15.8 → 15.9
+    ohkRange: { guaranteed: 15.9 },
   },
 
   // ⚠ Auto-4 Shorty 전용 탄약 (Auto-5의 파생형, 위키 실측치 기준)
@@ -4749,7 +4750,8 @@ const AMMO_TYPES = {
     // ⚠ 예비탄 3: Update 2.8.1 패치노트 기준 최신값(위키 페이지는 구버전 4로 표기돼 있어 패치노트로 보정)
     statOverrides: { damage: 157, spread: 105, ammoExtra: 3 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
-    ohkRange: { guaranteed: 11 },
+    // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
+    ohkRange: { guaranteed: 11.2 },
   },
 
   romero77_shells: {
@@ -4805,7 +4807,8 @@ const AMMO_TYPES = {
     statOverrides: { damage: 179, spread: 65, ammoExtra: 4 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 15 → 15.8)
-    ohkRange: { guaranteed: 15.8 },
+    // 2.9 데미지표 소수점 행(시트 1067행: 15m 152.1 / 20m 140) 기준 정밀화: 15.8 → 15.9
+    ohkRange: { guaranteed: 15.9 },
   },
 
   romero77_starshell: {
@@ -4858,7 +4861,8 @@ const AMMO_TYPES = {
     statOverrides: { damage: 179, spread: 65, ammoExtra: 8 },
     // 근접무기(알라모) 부착 파생형이라 총열은 본체와 동일 — 본체(Romero 77)와 같은 한방컷 거리 적용(사용자 확인)
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 15 → 15.8)
-    ohkRange: { guaranteed: 15.8 },
+    // 2.9 데미지표 소수점 행(시트 1067행: 15m 152.1 / 20m 140) 기준 정밀화: 15.8 → 15.9
+    ohkRange: { guaranteed: 15.9 },
   },
 
   romero77alamo_starshell: {
@@ -4921,7 +4925,8 @@ const AMMO_TYPES = {
     cost: 40, // 2.9 패치로 슬러그 가격 65 → 40으로 인하
     statOverrides: { damage: 157, spread: 125, ammoExtra: 1 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
-    ohkRange: { guaranteed: 11 },
+    // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
+    ohkRange: { guaranteed: 11.2 },
   },
 
   romero77shorty_starshell: {
@@ -5042,7 +5047,8 @@ const AMMO_TYPES = {
     statOverrides: { damage: 179, spread: 75, ammoExtra: 8 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 14 → 15.8)
-    ohkRange: { guaranteed: 15.8 },
+    // 2.9 데미지표 소수점 행(시트 1067행: 15m 152.1 / 20m 140) 기준 정밀화: 15.8 → 15.9
+    ohkRange: { guaranteed: 15.9 },
   },
 
   // ⚠ Specter 1882 Bayonet 전용 탄약 (위키 실측치 기준, 사용자 확인) - 본체와 데미지 기준점이 달라 별도 탄약 필요
@@ -5290,7 +5296,8 @@ const AMMO_TYPES = {
     cost: 130,
     statOverrides: { damage: 157, spread: 125, ammoExtra: 3 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
-    ohkRange: { guaranteed: 11 },
+    // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
+    ohkRange: { guaranteed: 11.2 },
   },
 
 
@@ -5333,7 +5340,8 @@ const AMMO_TYPES = {
     statOverrides: { damage: 179, spread: 65, ammoExtra: 3 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 14 → 15.8)
-    ohkRange: { guaranteed: 15.8 },
+    // 2.9 데미지표 소수점 행(시트 1067행: 15m 152.1 / 20m 140) 기준 정밀화: 15.8 → 15.9
+    ohkRange: { guaranteed: 15.9 },
   },
 
   // 드릴링 쇼티/해칫 전용 — 총열 길이가 달라 슬러그 한방컷 거리가 본체와 다를 수 있으나
@@ -5348,7 +5356,8 @@ const AMMO_TYPES = {
     cost: 40, // 2.9 패치로 슬러그 가격 65 → 40으로 인하
     statOverrides: { damage: 179, spread: 65, ammoExtra: 3 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨 (사용자 실측)
-    ohkRange: { guaranteed: 11 },
+    // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
+    ohkRange: { guaranteed: 11.2 },
   },
 
   lemat_dragonbreath: {
@@ -5403,7 +5412,8 @@ const AMMO_TYPES = {
     statOverrides: { damage: 157, spread: 115, ammoLoaded: 1, ammoExtra: 1 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 10 → 11)
-    ohkRange: { guaranteed: 11 },
+    // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
+    ohkRange: { guaranteed: 11.2 },
   },
 
   // 르맷 카빈 전용 — 르맷(권총)과 총열 길이가 달라 슬러그 자체 스탯·한방컷 보장거리가 다름(위키 확인)
@@ -5502,7 +5512,8 @@ const AMMO_TYPES = {
     statOverrides: { damage: 159, spread: 115, ammoExtra: 2 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 10 → 11)
-    ohkRange: { guaranteed: 11 },
+    // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
+    ohkRange: { guaranteed: 11.2 },
   },
 
   haymaker_starshell: {
