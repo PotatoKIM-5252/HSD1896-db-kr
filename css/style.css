@@ -3436,6 +3436,9 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   /* 로드아웃: 장비판 먼저, 빈 선택 패널 숨김, 칸 누르면 선택 창 전체 화면 */
   #loadout-equipment-panel { order: 1; width: 100%; padding: 14px; }
   #loadout-picker-panel { order: 2; }
+  /* 하단 버튼: 좁은 칸에서 글자 중간이 아니라 단어 단위로 줄바꿈 */
+  #loadout-actions button { word-break: keep-all; }
+  #loadout-left-col button { padding: 10px 12px; }
   #loadout-picker-panel:has(#picker-empty-state:not([hidden])) { display: none; }
   #loadout-picker-panel:has(#picker-content:not([hidden])) { position: fixed; inset: 0; z-index: 70; max-height: none; min-height: 0; border-radius: 0; border: none; padding: 0 12px 24px; overflow-y: auto; overscroll-behavior: contain; }
   /* 목록만 작은 칸 안에서 스크롤되면 잘려 보여서, 선택 창 전체가 한 페이지처럼 스크롤되게 함. 제목·닫기는 위에 고정 */
