@@ -636,7 +636,8 @@ function init() {
   renderConsumableFilters();
   renderTraitFilters();
   renderItemGrid();
-  renderLoadoutBoard();
+  // 마지막으로 짠 로드아웃이 저장돼 있으면 불러옴(없으면 빈 장비판)
+  if (!restoreSavedLoadout()) renderLoadoutBoard();
 
   // #item-grid의 실제 가용 폭이 바뀔 때마다(창 크기 변경, 자세히 보기 패널 열림/닫힘 등)
   // 검색창/필터 영역 폭을 카드 칸 수에 맞춰 재계산
@@ -4058,6 +4059,26 @@ function renderEquipmentPanel() {
 
 function renderLoadoutBoard() {
   renderEquipmentPanel();
+  // 로드아웃이 바뀌는 모든 경로가 여기를 거치므로, 그릴 때마다 브라우저에 자동 저장
+  saveCurrentLoadoutLocal();
+}
+
+// 새로고침해도 로드아웃이 유지되도록 브라우저(localStorage)에 저장 — 커뮤니티 업로드와 같은 형식
+const LOADOUT_SAVE_KEY = "hsd_saved_loadout";
+
+function saveCurrentLoadoutLocal() {
+  try {
+    localStorage.setItem(LOADOUT_SAVE_KEY, JSON.stringify(serializeCurrentLoadout()));
+  } catch { /* 시크릿 모드 등 저장 불가 환경은 무시 */ }
+}
+
+function restoreSavedLoadout() {
+  try {
+    const raw = localStorage.getItem(LOADOUT_SAVE_KEY);
+    return raw ? applySerializedLoadout(JSON.parse(raw)) : false;
+  } catch {
+    return false;
+  }
 }
 
 function clearLoadout() { initLoadoutState(); renderLoadoutBoard(); }
