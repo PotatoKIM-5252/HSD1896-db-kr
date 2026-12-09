@@ -162,4 +162,5 @@ const LOADOUT_CODE_IDS = [
   "huntingbow_poison", "chukonu_bolt", "chukonu_explosive", "chukonu_incendiary",
   "dolch96_special", "dolch96_dumdum", "handcrossbow_bolt", "handcrossbow_chaos",
   "handcrossbow_choke", "handcrossbow_dragon", "handcrossbow_poison", "flamerifle_oil",
+  "lancaster_cleaver",
 ];

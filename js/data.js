@@ -8435,6 +8435,25 @@ const ITEMS = [
     },
 
     description: "랭커스터가 설계한 브레이크액션 다총열 피스톨입니다. 위력이 강하고 빠르게 발사하지만 재장전이 오래 걸립니다.",
+
+    // 파생형 (위키 기준, 본체와 다른 값만 표기)
+    variants: [
+      {
+        id: "lancaster_cleaver",
+        name: "Lancaster Cleaver",
+        nameKo: "랭커스터 클리버",
+        image: "images/weapons/variants/lancaster_cleaver.png", // 이미지 파일은 아직 없음(올리면 자동 표시)
+        description: "",
+        weaponClass: "handgun",
+        price: 110,
+        stats: {
+          meleeLight: 72,
+          meleeHeavy: 120,
+          // 강공격 기력: 2.10 패치노트 25 → 20 (위키의 Stamina Consumption 10은 2.9.1 기준이라 사용 안 함)
+          staminaConsumption: 20,
+        },
+      },
+    ],
   },
 
   {
