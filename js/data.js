@@ -5939,7 +5939,8 @@ const AMMO_TYPES = {
     statOverrides: {  },
     // 2.10 패치: 팔 피해 증가 — 15m까지 팔도 한방(공식 패치노트)
     ohkRange: { guaranteed: 43, extraMarks: [{ at: 15, label: "15m까지 팔도 한방" }] },
-    bodyPartMultiplierOverrides: { arm: 0.525, lower: 0.5 },
+    // 팔 배율: 2.10 패치로 15m까지 팔 한방 → 마네킹 팔 피해가 150이 되게 0.525 → 0.536(280 × 0.536 ≈ 150, 사용자 지시)
+    bodyPartMultiplierOverrides: { arm: 0.536, lower: 0.5 },
   },
   nitroexpress_explosive: {
     label: "폭발탄",
