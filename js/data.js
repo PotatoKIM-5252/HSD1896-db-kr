@@ -1321,7 +1321,7 @@ const AMMO_TYPES = {
       [70, 0.4974],
       [100, 0.4974],
     ],
-    statOverrides: { dropRange: 70, verticalRecoil: 8, muzzleVelocity: 335 },
+    statOverrides: { dropRange: 70, verticalRecoil: 8, muzzleVelocity: 305 },
     specialEffects: ["30m부터 피해 감소 시작"],
   },
 
@@ -1360,7 +1360,7 @@ const AMMO_TYPES = {
       [50, 0.6037],
       [100, 0.4999],
     ],
-    statOverrides: { damage: 92, dropRange: 85, verticalRecoil: 8, muzzleVelocity: 450, ammoExtra: 8 },
+    statOverrides: { damage: 81, dropRange: 85, verticalRecoil: 8, muzzleVelocity: 420, ammoExtra: 8 },
   },
 
   // 르맷 카빈 전용 — 르맷(권총)과 총열 길이가 달라 데미지/사거리/반동/탄속/예비탄이 다름(위키 확인)
@@ -5375,7 +5375,7 @@ const AMMO_TYPES = {
     // 가슴 정조준 기준 한방컷(OHK) 거리: 사용자 실측 데이터
     // 탄창(1/2)은 2.9 패치 기준(패치 전 1/3에서 감소)
     ohkRange: { guaranteed: 4 },
-    statOverrides: { damage: 40, spread: 150, muzzleVelocity: 100, ammoLoaded: 1, ammoExtra: 2 },
+    statOverrides: { damage: 40, spread: 150, muzzleVelocity: 100, ammoLoaded: 1, ammoExtra: 1 },
     specialEffects: ["중급 화상 효과 발생"],
   },
   // 르맷 카빈(총열이 긴 파생형) 전용 — 컴팩트탄/셸/슬러그처럼 총열 길이에 따라 데미지·분산이
@@ -5412,7 +5412,7 @@ const AMMO_TYPES = {
     cost: 40, // 2.9 패치로 슬러그 가격 65 → 40으로 인하
     // 샷건류(하부 총열) 특수탄 — 위키에 명시된 오버라이드 값 기준, 기본 벅샷 자체 데미지는 추정치라 falloff 없음
     // 탄창(1/1)은 2.9 패치 기준(패치 전 1/2에서 감소)
-    statOverrides: { damage: 157, spread: 115, ammoLoaded: 1, ammoExtra: 1 },
+    statOverrides: { damage: 157, spread: 115, ammoLoaded: 1, ammoExtra: 0 },
     // 슬러그는 단일 탄자라 불안정 구간 없이 보장거리에서 바로 불가로 전환됨
     // (2.9 패치 데미지표 기준, 사용자 제공 스프레드시트로 정정: 10 → 11)
     // 2.9 데미지표 소수점 행(시트 1081행: 11m 150.8 / 12m 146) 기준 정밀화: 11 → 11.2
@@ -5466,7 +5466,7 @@ const AMMO_TYPES = {
     cost: 5,
     // 샷건류(하부 총열) 특수탄 — 위키에 명시된 오버라이드 값 기준, 기본 벅샷 자체 데미지는 추정치라 falloff 없음
     // 탄창(1/2)은 2.9 패치 기준(패치 전 1/3에서 감소)
-    statOverrides: { damage: 1, spread: 50, verticalRecoil: 5, muzzleVelocity: 75, ammoLoaded: 1, ammoExtra: 2 },
+    statOverrides: { damage: 1, spread: 50, verticalRecoil: 5, muzzleVelocity: 75, ammoLoaded: 1, ammoExtra: 1 },
     specialEffects: ["강한(intense) 화상 효과 발생"],
   },
 
@@ -5550,7 +5550,7 @@ const AMMO_TYPES = {
     statOverrides: {
       damage: 158, spread: 55,
       dropRange: 10, rateOfFire: 12, cycleTime: 5.2, verticalRecoil: 35, reloadSpeed: 3.9, muzzleVelocity: 350,
-      ammoLoaded: 1, ammoExtra: 2,
+      ammoLoaded: 1, ammoExtra: 1,
     },
   },
 
@@ -5937,7 +5937,8 @@ const AMMO_TYPES = {
     description: "기본탄.",
     cost: 0,
     statOverrides: {  },
-    ohkRange: { guaranteed: 43 },
+    // 2.10 패치: 팔 피해 증가 — 15m까지 팔도 한방(공식 패치노트)
+    ohkRange: { guaranteed: 43, extraMarks: [{ at: 15, label: "15m까지 팔도 한방" }] },
     bodyPartMultiplierOverrides: { arm: 0.525, lower: 0.5 },
   },
   nitroexpress_explosive: {
@@ -6540,7 +6541,7 @@ const ITEMS = [
         description: "",
         price: 88,
         stats: {
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
     ],
@@ -6781,7 +6782,7 @@ const ITEMS = [
         price: 45,
         stats: {
           cycleTime: 1.3,
-          meleeLight: 52,
+          meleeLight: 59,
           meleeHeavy: 105,
           staminaConsumption: 21,
         },
@@ -7009,7 +7010,7 @@ const ITEMS = [
 
     // 기본 스탯
     stats: {
-      damage: 97,
+      damage: 87,
       dropRange: 75,
       rateOfFire: 25,
       cycleTime: 1.3,
@@ -7017,7 +7018,7 @@ const ITEMS = [
       sway: 128,
       verticalRecoil: 6,
       reloadSpeed: 15.8,
-      muzzleVelocity: 375,
+      muzzleVelocity: 345,
       meleeLight: 13,
       meleeHeavy: 31,
       staminaConsumption: 20,
@@ -7861,7 +7862,7 @@ const ITEMS = [
         weaponClass: "rifle",
         price: 48,
         stats: {
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
       {
@@ -7944,7 +7945,7 @@ const ITEMS = [
           sway: 100,
           verticalRecoil: 12,
           muzzleVelocity: 440,
-          meleeLight: 52,
+          meleeLight: 59,
           meleeHeavy: 105,
           staminaConsumption: 21,
         },
@@ -8097,7 +8098,7 @@ const ITEMS = [
         weaponClass: "rifle",
         price: 115,
         stats: {
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
       {
@@ -8232,7 +8233,7 @@ const ITEMS = [
         weaponClass: "handgun",
         price: 90,
         stats: {
-          meleeLight: 52,
+          meleeLight: 59,
           meleeHeavy: 105,
         },
       },
@@ -8622,7 +8623,7 @@ const ITEMS = [
         description: "",
         price: 132,
         stats: {
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
     ],
@@ -9073,7 +9074,7 @@ const ITEMS = [
         description: "",
         price: 460,
         stats: {
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
       {
@@ -9259,7 +9260,7 @@ const ITEMS = [
         description: "",
         price: 630,
         stats: {
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
       {
@@ -9282,7 +9283,7 @@ const ITEMS = [
         nameKo: "모신 나강 압토마트",
         image: "images/weapons/variants/mosinnagant_avtomat.png",
         description: "",
-        price: 1250,
+        price: 850,
         slotSize: 5,
         chamber: {
           loaded: "15",
@@ -9367,7 +9368,7 @@ const ITEMS = [
         price: 390,
         stats: {
           meleeLight: 82,
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
       {
@@ -9694,7 +9695,7 @@ const ITEMS = [
         description: "",
         price: 320,
         stats: {
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
       {
@@ -10141,7 +10142,7 @@ const ITEMS = [
         price: 323,
         stats: {
           meleeLight: 82,
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
     ],
@@ -10255,7 +10256,7 @@ const ITEMS = [
           dropRange: 25,
           spread: 35,
           muzzleVelocity: 400,
-          meleeHeavy: 168,
+          meleeHeavy: 238,
         },
       },
     ],
@@ -10366,7 +10367,7 @@ const ITEMS = [
     ammoTypes: ["nitroexpress_special", "nitroexpress_explosive", "nitroexpress_shredder"],
     defaultAmmo: "nitroexpress_special",
 
-    price: 1015,
+    price: 715,
     updateAdded: "Update Early Access 0.1",
 
     chamber: { loaded: "2", extra: 6 },
@@ -10538,11 +10539,11 @@ const ITEMS = [
         stats: {
           rateOfFire: 9,
           cycleTime: 7.3,
-          spread: 37.5,
+          spread: 25,
           reloadSpeed: 6.9,
-          meleeLight: 180,
-          meleeHeavy: 360,
-          staminaConsumption: 50,
+          meleeLight: 225,
+          meleeHeavy: 450,
+          staminaConsumption: 25,
         },
       },
     ],
@@ -10676,7 +10677,7 @@ const ITEMS = [
         price: 700,
         updateAdded: "Update 1.15",
         stats: {
-          meleeLight: 52,
+          meleeLight: 59,
           meleeHeavy: 105,
           staminaConsumption: 25,
         },
@@ -11112,7 +11113,7 @@ const ITEMS = [
     price: 20,
     updateAdded: "Update 1.2",
     unlockRank: 5,
-    stats: { meleeLight: 72, meleeHeavy: 120, staminaConsumption: 9, staminaConsumptionHeavy: 25 },
+    stats: { meleeLight: 72, meleeHeavy: 120, staminaConsumption: 9, staminaConsumptionHeavy: 20 },
     description: "근접전에 특화된 대형 나이프. 기본 나이프보다 강한 열상 피해를 입힌다.",
   },
   {
@@ -11126,7 +11127,7 @@ const ITEMS = [
     price: 40,
     updateAdded: "Update Early Access 0.1",
     unlockRank: 1,
-    stats: { meleeLight: 52, meleeHeavy: 105, staminaConsumption: 20, staminaConsumptionHeavy: 25 },
+    stats: { meleeLight: 59, meleeHeavy: 105, staminaConsumption: 13, staminaConsumptionHeavy: 25 },
     description: "다목적으로 쓰이는 기본형 나이프.",
   },
   {
@@ -11739,7 +11740,7 @@ const ITEMS = [
     price: 45,
     updateAdded: "Update 1.10",
     unlockRank: 27,
-    stats: { damage: 50, effectRadius: 5, throwRange: 15, controlRange: 150, meleeLight: 13, meleeHeavy: 27 },
+    stats: { damage: 35, effectRadius: 5, throwRange: 15, controlRange: 150, meleeLight: 13, meleeHeavy: 27 },
     description: "날려서 정찰용으로 조종하는 딱정벌레. 최후의 수단으로 자폭할 수 있다.",
   },
   {
@@ -12414,10 +12415,10 @@ const ITEMS = [
     image: "images/traits/trait_shadow_leap.png",
     detailImage: "images/traits/trait_shadow_leap_detail.png",
     traitClass: "movement",
-    traitTags: ["scarce"],
+    traitTags: ["scarce", "catalyst"],
     price: null,
     stats: {},
-    description: "다크사이트 사용 중 사거리(50m) 내의 몬스터를 지목해 그 위치로 순간 이동한 뒤 즉시 처치한다. 표적(Target)에는 사용할 수 없다.",
+    description: "다크사이트 사용 중 사거리(50m) 내의 몬스터를 지목해 그 위치로 순간 이동한 뒤 즉시 처치한다. 표적(Target)에는 사용할 수 없다. (촉매제: Catalyst 특성을 함께 보유하면 Meathead·Brute·Ursa Mortis에게도 사용할 수 있다.)",
     variants: [],
   },
   {
@@ -12532,7 +12533,7 @@ const ITEMS = [
     traitTags: ["scarce"],
     price: null,
     stats: {},
-    description: "Beastface, Kiteskin, Lightfoot, Vigilant, Pain Sense, Frontiersman, Vulture 특성의 촉매제(조건부) 효과를 활성화한다. 각 특성을 함께 장착하면: Beastface(야생동물에게 전혀 들키지 않음) / Kiteskin(낙하로는 사망하지 않음) / Lightfoot(나뭇가지를 밟아도 소리가 나지 않음) / Vigilant(다크사이트 강조 범위 2배) / Pain Sense(기력이 없는 헌터도 표시) / Frontiersman(솔로 플레이 시 도구를 2회 더 사용 가능) / Vulture(쓰러진 헌터 루팅 시 탄약도 획득) 효과가 각각 추가로 발동한다.",
+    description: "Beastface, Kiteskin, Lightfoot, Vigilant, Pain Sense, Frontiersman, Vulture, Shadow Leap 특성의 촉매제(조건부) 효과를 활성화한다. 각 특성을 함께 장착하면: Beastface(야생동물에게 전혀 들키지 않음) / Kiteskin(낙하로는 사망하지 않음) / Lightfoot(나뭇가지를 밟아도 소리가 나지 않음) / Vigilant(다크사이트 강조 범위 2배) / Pain Sense(기력이 없는 헌터도 표시) / Frontiersman(솔로 플레이 시 도구를 2회 더 사용 가능) / Vulture(쓰러진 헌터 루팅 시 탄약도 획득) / Shadow Leap(Meathead·Brute·Ursa Mortis에게도 사용 가능) 효과가 각각 추가로 발동한다.",
     variants: [],
   },
   {
