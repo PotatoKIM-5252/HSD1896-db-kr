@@ -424,6 +424,8 @@ async function publishMapCustomLayers(layers, idToken) {
 // 기능을 만드는 과정에서 있었던 세부 수정/조정은 각각 올리지 말고, 오류 수정·정보
 // 수정·기능 추가만 한 줄로 간단히 요약해서 올린다.
 const CHANGELOG = [
+  { date: "12.9", text: "새 업데이트 2.10 반영" },
+  { date: "12.9", text: "랭커스터 클리버(Lancaster Cleaver) 추가" },
   { date: "12.2", text: "슬러그 피해량에 맞춰 무기별 피해·한방컷 거리 일관성 정리" },
   { date: "12.2", text: "로드아웃 공유를 링크 대신 짧은 코드 복사/불러오기로 변경" },
   { date: "12.2", text: "로드아웃 장비창 아래 버튼 정리" },
