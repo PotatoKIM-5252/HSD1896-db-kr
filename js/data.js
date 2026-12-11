@@ -8394,7 +8394,7 @@ const ITEMS = [
     category: "weapon",
     name: "Lancaster",
     nameKo: "랭커스터",
-    image: "images/weapons/lancaster.png", // 이미지 파일은 아직 없음(올리면 자동 표시)
+    image: "images/weapons/lancaster.png",
 
     // 검색 필터용
     slotSize: 1,
@@ -8443,7 +8443,7 @@ const ITEMS = [
         id: "lancaster_cleaver",
         name: "Lancaster Cleaver",
         nameKo: "랭커스터 클리버",
-        image: "images/weapons/variants/lancaster_cleaver.png", // 이미지 파일은 아직 없음(올리면 자동 표시)
+        image: "images/weapons/variants/lancaster_cleaver.png",
         description: "",
         weaponClass: "handgun",
         price: 110,
