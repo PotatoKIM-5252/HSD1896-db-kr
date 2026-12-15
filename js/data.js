@@ -5546,7 +5546,9 @@ const AMMO_TYPES = {
     // 하부 총열(샷건 모드) 전용 스탯 — 사용자 실측 데이터. 상부 총열(권총 모드)과
     // 완전히 별개의 발사 메커니즘이라 damage 외에 발사속도/사이클타임/반동/재장전/탄속도 전부 override.
     // 탄창(1/2)은 2.9 패치 기준(패치 전 1/3에서 감소)
-    ohkRange: { guaranteed: 10, unstableEnd: 11, noneFrom: 12 },
+    // 피해 너프(158 → 148) 후: 계산 10.3m(르맷 슬러그 곡선 모양 기준), 실측도 10m대까지 한방으로 비슷(사용자 확인).
+    // 불안정 구간은 너프 후 실측이 없어 표시하지 않음
+    ohkRange: { guaranteed: 10.3 },
     statOverrides: {
       damage: 148, spread: 55, // 피해: 2.10 이후 너프 158 → 148(사용자 확인)
       dropRange: 10, rateOfFire: 12, cycleTime: 5.2, verticalRecoil: 35, reloadSpeed: 3.9, muzzleVelocity: 350,
