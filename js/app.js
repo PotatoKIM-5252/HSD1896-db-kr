@@ -170,13 +170,19 @@ function getTotalWeaponSlotSize(excludeKey, excludeIndex) {
     const key = loadoutKey("weapon", slotDef.slotKey);
     (state.loadout[key] || []).forEach((slotData, idx) => {
       if (key === excludeKey && idx === excludeIndex) return;
-      if (slotData?.item?.slotSize != null) total += slotData.item.slotSize;
+      if (slotData?.item?.slotSize != null) total += weaponSlotCost(slotData.item, idx);
     });
   });
   return total;
 }
 
 const WEAPON_SLOT_LIMIT = 6;
+
+// 무기 한 칸이 차지하는 칸수. 듀얼 짝(1번 칸)은 무기 크기와 상관없이 1칸만 더 차지함
+// (1칸 권총 페어 = 2칸, 2칸 권총 페어 = 4칸이 아니라 3칸 — 사용자 확인).
+function weaponSlotCost(item, index) {
+  return index > 0 ? 1 : (item?.slotSize || 0);
+}
 
 // 특성은 최대 15개까지만 로드아웃에 담을 수 있음(사용자 확인)
 const TRAIT_MAX_COUNT = 15;
@@ -3575,9 +3581,10 @@ function getShellSize(ammo) {
 function openWeaponSlotPicker(key, index) {
   openPicker("weapon", (selectedItem, selectedAmmoId) => {
     const otherTotal = getTotalWeaponSlotSize(key, index);
-    const newTotal = otherTotal + (selectedItem.slotSize || 0);
+    const cost = weaponSlotCost(selectedItem, index);
+    const newTotal = otherTotal + cost;
     if (newTotal > WEAPON_SLOT_LIMIT) {
-      showToast(`무기 칸수 합이 ${WEAPON_SLOT_LIMIT}칸을 넘어서 장착할 수 없습니다. (다른 무기 ${otherTotal}칸 + 이 무기 ${selectedItem.slotSize}칸 = ${newTotal}칸)`);
+      showToast(`무기 칸수 합이 ${WEAPON_SLOT_LIMIT}칸을 넘어서 장착할 수 없습니다. (다른 무기 ${otherTotal}칸 + 이 무기 ${cost}칸 = ${newTotal}칸)`);
       return;
     }
     state.loadout[key][index] = {
@@ -3600,9 +3607,10 @@ function fillDualCompanion(key, index) {
   const first = state.loadout[key][0];
   if (!first || !first.item) return;
   const otherTotal = getTotalWeaponSlotSize(key, index);
-  const newTotal = otherTotal + (first.item.slotSize || 0);
+  const cost = weaponSlotCost(first.item, index);
+  const newTotal = otherTotal + cost;
   if (newTotal > WEAPON_SLOT_LIMIT) {
-    showToast(`무기 칸수 합이 ${WEAPON_SLOT_LIMIT}칸을 넘어서 장착할 수 없습니다. (다른 무기 ${otherTotal}칸 + 이 무기 ${first.item.slotSize}칸 = ${newTotal}칸)`);
+    showToast(`무기 칸수 합이 ${WEAPON_SLOT_LIMIT}칸을 넘어서 장착할 수 없습니다. (다른 무기 ${otherTotal}칸 + 듀얼 짝 ${cost}칸 = ${newTotal}칸)`);
     return;
   }
   state.loadout[key][index] = { item: first.item, ammoId: first.ammoId, ammoId2: first.ammoId2 ?? null };
@@ -3770,7 +3778,7 @@ function renderWeaponSlotsRow(slotDef) {
 
     if (item) {
       rowHasItem = true;
-      rowSlotSize += item.slotSize || 0;
+      rowSlotSize += weaponSlotCost(item, i);
       if (item.scarce) rowScarce = true;
       else if (item.price != null) rowTotal += item.price;
       if (ammo) {
@@ -4402,16 +4410,18 @@ function buildRandomLoadoutOnce() {
   let usedSlotSize = 0;
   let hasAkimboPair = false;
 
-  const primaryCandidates = weaponRowPool.filter((r) => (r.item.slotSize || 0) * (r.dual ? 2 : 1) <= maxWeaponSlotTotal);
+  // 듀얼은 짝 한 자루가 무기 크기와 상관없이 1칸만 더 차지함(weaponSlotCost 참고)
+  const rowSlotCost = (r) => (r.item.slotSize || 0) + (r.dual ? 1 : 0);
+  const primaryCandidates = weaponRowPool.filter((r) => rowSlotCost(r) <= maxWeaponSlotTotal);
   const primaryRow = fillWeaponSlot(loadoutKey("weapon", "primary"), primaryCandidates, true, weaponCap);
   if (primaryRow) {
     chosenWeapons.push(primaryRow.item);
-    usedSlotSize += (primaryRow.item.slotSize || 0) * (primaryRow.dual ? 2 : 1);
+    usedSlotSize += rowSlotCost(primaryRow);
     if (primaryRow.dual) hasAkimboPair = true;
   }
 
   const secondaryCandidates = weaponRowPool.filter((r) => {
-    const cost = (r.item.slotSize || 0) * (r.dual ? 2 : 1);
+    const cost = rowSlotCost(r);
     if (usedSlotSize + cost > maxWeaponSlotTotal) return false;
     if (r.item.weaponClass === "shotgun" && chosenWeapons.some((w) => w.weaponClass === "shotgun")) return false;
     return true;
@@ -4419,7 +4429,7 @@ function buildRandomLoadoutOnce() {
   const secondaryRow = fillWeaponSlot(loadoutKey("weapon", "secondary"), secondaryCandidates, false, weaponCap);
   if (secondaryRow) {
     chosenWeapons.push(secondaryRow.item);
-    usedSlotSize += (secondaryRow.item.slotSize || 0) * (secondaryRow.dual ? 2 : 1);
+    usedSlotSize += rowSlotCost(secondaryRow);
     if (secondaryRow.dual) hasAkimboPair = true;
   }
 
