@@ -1051,6 +1051,8 @@ function switchTab(tabName) {
   });
   if (tabName === "analysis") renderAnalysis();
   if (tabName === "maps") renderMapsTab();
+  // 랜덤 로드아웃 연출용 그림을 로드아웃 탭을 처음 열 때 몇 개씩 미리 받아 둠
+  if (tabName === "loadout" && !slotWarmImages.length) warmSlotImages();
   // 모바일은 탭 내용이 세로로 길어서, 탭을 바꾸면 맨 위부터 보이게 함
   if (isMobileLayout()) window.scrollTo(0, 0);
 }
@@ -4596,8 +4598,94 @@ function generateRandomLoadout() {
     applySerializedLoadout(bestSnapshot);
     if (state.randomFillSlots && bestScore[0] === slotTarget) filled = true;
   } else renderLoadoutBoard();
-  if (!filled) showToast(`가격 범위 안에서 무기 ${slotTarget}칸을 꽉 채우지 못했습니다.`, "info");
-  else showToast("랜덤 로드아웃을 생성했습니다.", "info");
+  playSlotMachineAnimation(() => {
+    if (!filled) showToast(`가격 범위 안에서 무기 ${slotTarget}칸을 꽉 채우지 못했습니다.`, "info");
+    else showToast("랜덤 로드아웃을 생성했습니다.", "info");
+  });
+}
+
+// 랜덤 로드아웃 슬롯머신 연출 — 결과는 이미 장비판에 그려진 상태에서, 채워진 칸의 그림만
+// 같은 종류(무기/탄약/필드 장비/특성) 그림으로 잠깐 빠르게 바꿔 보여주다가 앞 칸부터 차례로 멈춤.
+// 동작 줄이기(prefers-reduced-motion) 설정이면 연출 없이 바로 끝냄.
+let slotImagePools = null;
+function getSlotImagePools() {
+  if (slotImagePools) return slotImagePools;
+  const byImage = new Map();
+  const pools = { weapon: new Set(), ammo: new Set(), field: new Set(), trait: new Set() };
+  const add = (pool, src) => { if (src) { pools[pool].add(src); byImage.set(src, pool); } };
+  getFlattenedWeaponItems().forEach((i) => add("weapon", i.image));
+  Object.values(AMMO_TYPES).forEach((a) => add("ammo", a.image));
+  ITEMS.forEach((i) => {
+    if (i.category === "tool" || i.category === "consumable") add("field", i.image);
+    else if (i.category === "trait") add("trait", i.image);
+  });
+  slotImagePools = { byImage, lists: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, [...v]])) };
+  return slotImagePools;
+}
+
+// 그림 파일이 많아서(수백 개) 전부 미리 받지 않고, 종류마다 몇 개씩만 미리 받아 둠.
+// 돌릴 때는 이미 받아진 그림만 써서, 그림이 늦게 떠 칸이 깜빡이는 일이 없게 함.
+const SLOT_WARM_PER_POOL = 10;
+const slotWarmImages = [];
+function warmSlotImages() {
+  const { lists } = getSlotImagePools();
+  Object.values(lists).forEach((list) => {
+    shuffleArray(list).slice(0, SLOT_WARM_PER_POOL).forEach((src) => {
+      const im = new Image();
+      im.src = src;
+      slotWarmImages.push(im);
+    });
+  });
+}
+function getReadySlotImages(pool, boardSrcs) {
+  const { byImage } = getSlotImagePools();
+  const ready = slotWarmImages
+    .filter((im) => im.complete && im.naturalWidth > 0 && byImage.get(im.getAttribute("src")) === pool)
+    .map((im) => im.getAttribute("src"));
+  return [...new Set([...ready, ...boardSrcs])];
+}
+
+function playSlotMachineAnimation(onDone) {
+  const btn = document.getElementById("random-loadout-btn");
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const { byImage } = getSlotImagePools();
+  const imgs = [...document.querySelectorAll("#loadout-equipment-panel .equip-box img")]
+    .filter((img) => byImage.has(img.getAttribute("src")));
+  if (reduce || !imgs.length) { onDone?.(); return; }
+  if (!slotWarmImages.length) warmSlotImages();
+
+  // 종류별로 돌릴 그림 목록: 미리 받아 둔 그림 + 지금 장비판에 있는 그림
+  const boardByPool = {};
+  imgs.forEach((img) => {
+    const src = img.getAttribute("src");
+    (boardByPool[byImage.get(src)] ||= []).push(src);
+  });
+  const spinLists = Object.fromEntries(Object.keys(boardByPool).map((pool) => [pool, getReadySlotImages(pool, boardByPool[pool])]));
+
+  btn.disabled = true;
+  const SPIN_MS = 70;
+  const FIRST_STOP_MS = 450;
+  const STOP_GAP_MS = Math.min(60, 900 / imgs.length); // 칸이 많아도 전체 1.5초 안쪽
+  let remaining = imgs.length;
+  imgs.forEach((img, i) => {
+    const finalSrc = img.getAttribute("src");
+    const list = spinLists[byImage.get(finalSrc)];
+    const box = img.closest(".equip-box");
+    box.classList.add("equip-box-spinning");
+    const timer = setInterval(() => {
+      img.style.display = "";
+      img.src = list[Math.floor(Math.random() * list.length)];
+    }, SPIN_MS);
+    setTimeout(() => {
+      clearInterval(timer);
+      img.style.display = "";
+      img.src = finalSrc;
+      box.classList.remove("equip-box-spinning");
+      box.classList.add("equip-box-landed");
+      setTimeout(() => box.classList.remove("equip-box-landed"), 300);
+      if (--remaining === 0) { btn.disabled = false; onDone?.(); }
+    }, FIRST_STOP_MS + i * STOP_GAP_MS);
+  });
 }
 
 // -------------------------------------------------------------------------

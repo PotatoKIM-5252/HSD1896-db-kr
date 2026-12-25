@@ -3472,3 +3472,18 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   .filter-chip-icon::after { content: attr(title); font-size: 10px; line-height: 1.2; color: var(--text-muted); white-space: nowrap; }
   .filter-chip-icon.active::after { color: var(--text-primary); }
 }
+
+/* 랜덤 로드아웃 슬롯머신 연출 */
+.equip-box-spinning { overflow: hidden; }
+.equip-box-spinning img { animation: slot-spin 70ms linear infinite; filter: blur(1px); }
+.equip-box-landed img { animation: slot-land 280ms ease-out; }
+@keyframes slot-spin {
+  from { transform: translateY(-18%); }
+  to { transform: translateY(18%); }
+}
+@keyframes slot-land {
+  0% { transform: translateY(-14%); }
+  60% { transform: translateY(5%); }
+  100% { transform: translateY(0); }
+}
+#random-loadout-btn:disabled { opacity: 0.6; cursor: wait; }
