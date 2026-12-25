@@ -432,6 +432,7 @@ async function publishMapCustomLayers(layers, idToken) {
 // 기능을 만드는 과정에서 있었던 세부 수정/조정은 각각 올리지 말고, 오류 수정·정보
 // 수정·기능 추가만 한 줄로 간단히 요약해서 올린다.
 const CHANGELOG = [
+  { date: "12.25", text: "랜덤 로드아웃 뽑기 연출 추가" },
   { date: "12.25", text: "랜덤 로드아웃에 무기 칸 꽉 채우기 옵션 추가" },
   { date: "12.17", text: "랜덤 무장에서 폭탄 발사기가 페어로 나오던 문제 수정" },
   { date: "12.17", text: "2칸 권총 듀얼을 3칸으로 계산" },
