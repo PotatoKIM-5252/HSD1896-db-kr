@@ -4663,28 +4663,69 @@ function playSlotMachineAnimation(onDone) {
   const spinLists = Object.fromEntries(Object.keys(boardByPool).map((pool) => [pool, getReadySlotImages(pool, boardByPool[pool])]));
 
   btn.disabled = true;
-  const SPIN_MS = 70;
-  const FIRST_STOP_MS = 450;
-  const STOP_GAP_MS = Math.min(60, 900 / imgs.length); // 칸이 많아도 전체 1.5초 안쪽
+  // 탄약·도구·소모품·특성이 먼저 차례로 멈추고, 무기는 계속 돌다가 점점 느려지며 마지막에 멈춤.
+  // 무기는 줄(주슬롯/보조슬롯)마다 같이 멈추고(듀얼 두 칸도 함께), 줄 사이에 뜸을 둠.
+  const SPIN_MS = 60;
+  const FIRST_STOP_MS = 400;
+  const others = imgs.filter((img) => byImage.get(img.getAttribute("src")) !== "weapon");
+  const weapons = imgs.filter((img) => byImage.get(img.getAttribute("src")) === "weapon");
+  const OTHER_GAP_MS = others.length ? Math.min(45, 700 / others.length) : 0;
+  const othersEnd = FIRST_STOP_MS + others.length * OTHER_GAP_MS;
+  const WEAPON_SLOW_FROM_MS = othersEnd;          // 이때부터 무기가 느려지기 시작
+  const WEAPON_FIRST_STOP_MS = othersEnd + 900;  // 첫 무기 줄이 멈추는 시각
+  const WEAPON_ROW_GAP_MS = 600;                 // 다음 무기 줄까지 뜸
+  const weaponRows = [...new Set(weapons.map((img) => img.closest(".equip-box").parentElement))];
+
   let remaining = imgs.length;
-  imgs.forEach((img, i) => {
+  const startedAt = performance.now();
+  const land = (img, finalSrc, big) => {
+    const box = img.closest(".equip-box");
+    img.style.display = "";
+    img.src = finalSrc;
+    box.classList.remove("equip-box-spinning");
+    const cls = big ? "equip-box-landed-big" : "equip-box-landed";
+    box.classList.add(cls);
+    setTimeout(() => box.classList.remove(cls), big ? 420 : 300);
+    if (--remaining === 0) { btn.disabled = false; onDone?.(); }
+  };
+  const randomFrom = (list) => list[Math.floor(Math.random() * list.length)];
+
+  others.forEach((img, i) => {
     const finalSrc = img.getAttribute("src");
     const list = spinLists[byImage.get(finalSrc)];
-    const box = img.closest(".equip-box");
-    box.classList.add("equip-box-spinning");
-    const timer = setInterval(() => {
-      img.style.display = "";
-      img.src = list[Math.floor(Math.random() * list.length)];
-    }, SPIN_MS);
-    setTimeout(() => {
-      clearInterval(timer);
-      img.style.display = "";
-      img.src = finalSrc;
-      box.classList.remove("equip-box-spinning");
-      box.classList.add("equip-box-landed");
-      setTimeout(() => box.classList.remove("equip-box-landed"), 300);
-      if (--remaining === 0) { btn.disabled = false; onDone?.(); }
-    }, FIRST_STOP_MS + i * STOP_GAP_MS);
+    img.closest(".equip-box").classList.add("equip-box-spinning");
+    const timer = setInterval(() => { img.style.display = ""; img.src = randomFrom(list); }, SPIN_MS);
+    setTimeout(() => { clearInterval(timer); land(img, finalSrc, false); }, FIRST_STOP_MS + i * OTHER_GAP_MS);
+  });
+
+  // 무기는 줄 단위로 돌림 — 듀얼 두 칸은 같은 무기라 돌 때도 같은 그림을 함께 보여줌
+  weaponRows.forEach((row, rowIdx) => {
+    const rowImgs = weapons.filter((img) => img.closest(".equip-box").parentElement === row);
+    const finals = rowImgs.map((img) => img.getAttribute("src"));
+    const boxes = rowImgs.map((img) => img.closest(".equip-box"));
+    const list = spinLists.weapon;
+    const stopAt = WEAPON_FIRST_STOP_MS + rowIdx * WEAPON_ROW_GAP_MS;
+    boxes.forEach((box) => box.classList.add("equip-box-spinning"));
+    let delay = SPIN_MS;
+    const tick = () => {
+      const elapsed = performance.now() - startedAt;
+      if (elapsed >= WEAPON_SLOW_FROM_MS) {
+        delay = Math.min(delay * 1.22, 320);
+        boxes.forEach((box) => box.classList.add("equip-box-slowing"));
+      }
+      if (elapsed + delay >= stopAt) {
+        // 남은 시간만큼 기다렸다가 결과 무기로 "딱" 멈춤
+        setTimeout(() => {
+          boxes.forEach((box) => box.classList.remove("equip-box-slowing"));
+          rowImgs.forEach((img, i) => land(img, finals[i], true));
+        }, Math.max(0, stopAt - elapsed));
+        return;
+      }
+      const src = randomFrom(list);
+      rowImgs.forEach((img) => { img.style.display = ""; img.src = src; });
+      setTimeout(tick, delay);
+    };
+    setTimeout(tick, delay);
   });
 }
 

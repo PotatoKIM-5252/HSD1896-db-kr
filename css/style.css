@@ -3477,6 +3477,19 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
 .equip-box-spinning { overflow: hidden; }
 .equip-box-spinning img { animation: slot-spin 70ms linear infinite; filter: blur(1px); }
 .equip-box-landed img { animation: slot-land 280ms ease-out; }
+/* 무기는 느려지는 동안 흐림·흔들림을 줄이고, 멈출 때 크게 튕기며 테두리가 번쩍임 */
+.equip-box-spinning.equip-box-slowing img { animation: none; filter: none; }
+.equip-box-landed-big { animation: slot-flash 420ms ease-out; }
+.equip-box-landed-big img { animation: slot-land-big 420ms cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes slot-land-big {
+  0% { transform: translateY(-22%) scale(1.08); }
+  55% { transform: translateY(4%) scale(1.04); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes slot-flash {
+  0% { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
 @keyframes slot-spin {
   from { transform: translateY(-18%); }
   to { transform: translateY(18%); }
