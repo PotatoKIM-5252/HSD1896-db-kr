@@ -4357,7 +4357,9 @@ function pickTraitsExactBudget(candidates, targetPoints) {
 // 고를 수 있는 후보가 있는 한 반드시 채워지고, 극단적으로 예산이 부족할 때만 최후 수단으로
 // 그중 가장 싼 후보를 예산 초과를 감수하고 넣는다(현실적으로 슬라이더 최소값에서는 발생하지 않음).
 // 최소 가격은 여기서는 신경쓰지 않고, 호출하는 쪽(generateRandomLoadout)이 여러 번 시도해서 판단한다.
-function buildRandomLoadoutOnce() {
+// floor: 이 금액 이상이 되도록 노력할 목표(최소 가격). 0이면 제한 없음. 무기·필드 장비를 고를 때
+// "남은 칸을 가장 비싸게 채워도 floor에 못 미치는" 후보는 미리 빼서, 높은 가격도 맞출 수 있게 함.
+function buildRandomLoadoutOnce(floor = 0) {
   initLoadoutState();
   const cap = state.randomMaxPrice;
   const computeTotal = () => calculateSerializedLoadoutTotal(serializeCurrentLoadout());
@@ -4433,8 +4435,39 @@ function buildRandomLoadoutOnce() {
   const bothShotguns = (a, b) => a.item.weaponClass === "shotgun" && b.item.weaponClass === "shotgun";
   const canFillWith = (r) => rowSlotCost(r) === maxWeaponSlotTotal || weaponRowPool.some((o) =>
     rowSlotCost(r) + rowSlotCost(o) === maxWeaponSlotTotal && !bothShotguns(r, o));
-  const primaryCandidates = weaponRowPool.filter((r) => rowSlotCost(r) <= maxWeaponSlotTotal
+  const primaryCandidatesAll = weaponRowPool.filter((r) => rowSlotCost(r) <= maxWeaponSlotTotal
     && (!state.randomFillSlots || canFillWith(r)));
+
+  // 목표 금액(floor)에 닿을 수 있는지 판단용 상한값 — 무기 줄은 가장 비싼 탄약까지, 필드 장비는
+  // 구급상자 + 근접·투척 1개 + 나머지 6칸을 가장 비싸게 채운 경우(도구 중복 불가, 소모품 4개까지).
+  const valueOf = (item) => (item && !item.scarce ? item.price || 0 : 0);
+  const ammoMax = (ids) => Math.max(0, ...ids.map((id) => AMMO_TYPES[id])
+    .filter((a) => a && (state.randomAllowScarce || !a.scarce))
+    .map((a) => (a.scarce ? 0 : a.cost || 0)));
+  const rowUpperCache = new Map();
+  const rowUpper = (r) => {
+    if (!rowUpperCache.has(r)) {
+      rowUpperCache.set(r, valueOf(r.item) * (r.dual ? 2 : 1) + ammoMax(getPrimaryAmmoOptions(r.item))
+        + (isDualAmmoWeapon(r.item) ? ammoMax(getSecondaryAmmoOptions(r.item)) : 0));
+    }
+    return rowUpperCache.get(r);
+  };
+  const fieldUnitPrices = ITEMS.filter((i) => (i.category === "tool" || i.category === "consumable")
+    && i.id !== "tool_first_aid_kit" && i.toolClass !== "melee" && i.toolClass !== "throwable_melee" && scarceOk(i))
+    .flatMap((i) => Array(i.category === "tool" ? 1 : CONSUMABLE_STACK_MAX).fill(valueOf(i)))
+    .sort((a, b) => b - a);
+  const fieldMaxUnit = fieldUnitPrices[0] || 0;
+  const meleeThrowMax = Math.max(0, ...[...meleeToolIds, ...throwableMeleeIds].map((id) => valueOf(findItemById(id))));
+  const fieldUpper = valueOf(findItemById("tool_first_aid_kit")) + meleeThrowMax
+    + fieldUnitPrices.slice(0, 6).reduce((a, b) => a + b, 0);
+  const secondUpperFor = (r) => Math.max(0, ...weaponRowPool.filter((o) => {
+    const total = rowSlotCost(r) + rowSlotCost(o);
+    if (total > maxWeaponSlotTotal || bothShotguns(r, o)) return false;
+    return !state.randomFillSlots || total === maxWeaponSlotTotal;
+  }).map(rowUpper));
+  const canReachFloor = (r) => rowUpper(r) + secondUpperFor(r) + fieldUpper >= floor;
+  const primaryReachable = floor > 0 ? primaryCandidatesAll.filter(canReachFloor) : primaryCandidatesAll;
+  const primaryCandidates = primaryReachable.length ? primaryReachable : primaryCandidatesAll;
   const primaryRow = fillWeaponSlot(loadoutKey("weapon", "primary"), primaryCandidates, true, weaponCap);
   if (primaryRow) {
     chosenWeapons.push(primaryRow.item);
@@ -4442,13 +4475,19 @@ function buildRandomLoadoutOnce() {
     if (primaryRow.dual) hasAkimboPair = true;
   }
 
-  const secondaryCandidates = weaponRowPool.filter((r) => {
+  const secondaryCandidatesAll = weaponRowPool.filter((r) => {
     const cost = rowSlotCost(r);
     if (usedSlotSize + cost > maxWeaponSlotTotal) return false;
     if (state.randomFillSlots && usedSlotSize + cost !== maxWeaponSlotTotal) return false;
     if (r.item.weaponClass === "shotgun" && chosenWeapons.some((w) => w.weaponClass === "shotgun")) return false;
     return true;
   });
+  // 주슬롯만으로 목표에 못 닿으면, 보조 무기는 목표에 닿을 수 있는 것만 후보로 씀
+  const afterPrimary = computeTotal();
+  const secondaryReachable = floor > 0 && afterPrimary + fieldUpper < floor
+    ? secondaryCandidatesAll.filter((r) => afterPrimary + rowUpper(r) + fieldUpper >= floor)
+    : secondaryCandidatesAll;
+  const secondaryCandidates = secondaryReachable.length ? secondaryReachable : secondaryCandidatesAll;
   const secondaryRow = fillWeaponSlot(loadoutKey("weapon", "secondary"), secondaryCandidates, false, weaponCap);
   if (secondaryRow) {
     chosenWeapons.push(secondaryRow.item);
@@ -4530,6 +4569,7 @@ function buildRandomLoadoutOnce() {
     scarceOk(i)
   );
   let guard = 0;
+  let fieldTotal = 0, fieldTotalAt = -1; // 목표 금액 판단용 현재 총액(필드 칸 수가 바뀔 때만 다시 계산)
   while (field.length < 8 && fillCandidates.length && guard < 2000) {
     guard++;
     const cand = pickRandomItem(fillCandidates);
@@ -4540,6 +4580,11 @@ function buildRandomLoadoutOnce() {
       if (totalTarotCount >= TAROT_RANDOM_MAX) continue;
     } else if (field.filter((id) => id === cand.id).length >= getFieldItemLimit(cand)) {
       continue; // 소모품은 같은 것 4개까지
+    }
+    // 목표 금액이 있으면, 이걸 넣고 남은 칸을 가장 비싸게 채워도 목표에 못 닿는 싼 후보는 건너뜀
+    if (floor > 0) {
+      if (fieldTotalAt !== field.length) { fieldTotal = computeTotal(); fieldTotalAt = field.length; }
+      if (fieldTotal + valueOf(cand) + (8 - field.length - 1) * fieldMaxUnit < floor) continue;
     }
     tryAddOptionalField(cand.id); // 예산을 넘으면 자동으로 취소되고 다음 후보로 계속 시도
   }
@@ -4575,20 +4620,32 @@ function buildRandomLoadoutOnce() {
 // 채우면(예: 최소~최대 범위가 너무 좁은 경우) 그동안 나온 것 중 총액이 가장 높았던 조합을 사용.
 // "무기 칸 꽉 채우기"가 켜져 있으면 무기 칸수 합이 상한과 같은지도 확인한다(예산 때문에 보조 무기가
 // 못 들어갈 수 있어서). 끝내 못 채우면 칸을 가장 많이 채운 조합을 쓰고 안내한다.
+// 최소·최대 가격이 같으면(가격 하나로 고정) 먼저 정확히 그 가격을 찾고, 끝내 못 찾으면 고정
+// 가격의 5% 아래까지 나온 근사치 조합 중 하나를 무작위로 씀(사용자 확인, 따로 안내하지 않음).
+const RANDOM_FIXED_PRICE_TOLERANCE = 0.05;
 function generateRandomLoadout() {
-  const minCap = state.randomMinPrice;
+  const fixedPrice = state.randomMinPrice === state.randomMaxPrice;
+  const minCap = fixedPrice
+    ? Math.ceil(state.randomMaxPrice * (1 - RANDOM_FIXED_PRICE_TOLERANCE))
+    : state.randomMinPrice;
   const slotTarget = state.randomAllowSlot6 ? WEAPON_SLOT_LIMIT : 5;
   const MAX_ATTEMPTS = 100;
   let bestSnapshot = null;
   let bestScore = null;
   let filled = !state.randomFillSlots;
+  const nearSnapshots = []; // 고정 가격일 때 근사치(5% 이내) 조합들
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    buildRandomLoadoutOnce();
+    buildRandomLoadoutOnce(minCap);
     const total = calculateSerializedLoadoutTotal(serializeCurrentLoadout());
     const slots = getTotalWeaponSlotSize();
     const slotsOk = !state.randomFillSlots || slots === slotTarget;
-    if (total >= minCap && slotsOk) { bestSnapshot = null; filled = true; break; } // 이미 state.loadout에 반영된 상태 그대로 사용
+    if (fixedPrice && slotsOk && total >= minCap && total < state.randomMaxPrice) {
+      nearSnapshots.push(serializeCurrentLoadout());
+      if (nearSnapshots.length >= 8) break; // 근사치가 충분히 모이면 그중 하나를 씀(클릭이 느려지지 않게)
+      continue; // 정확한 가격을 조금 더 찾아봄
+    }
+    if (total >= minCap && slotsOk) { bestSnapshot = null; nearSnapshots.length = 0; filled = true; break; } // 이미 state.loadout에 반영된 상태 그대로 사용
     // 칸 꽉 채우기가 켜져 있으면 칸수를 먼저, 그다음 총액을 비교
     const score = [state.randomFillSlots ? slots : 0, total];
     if (!bestScore || score[0] > bestScore[0] || (score[0] === bestScore[0] && score[1] > bestScore[1])) {
@@ -4597,7 +4654,10 @@ function generateRandomLoadout() {
     }
   }
 
-  if (bestSnapshot) {
+  if (nearSnapshots.length) {
+    applySerializedLoadout(pickRandomItem(nearSnapshots));
+    filled = true;
+  } else if (bestSnapshot) {
     applySerializedLoadout(bestSnapshot);
     if (state.randomFillSlots && bestScore[0] === slotTarget) filled = true;
   } else renderLoadoutBoard();
