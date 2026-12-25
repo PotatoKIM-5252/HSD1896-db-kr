@@ -1545,7 +1545,7 @@ button { font-family: var(--font-body); cursor: pointer; }
 
 #random-switch-row { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 
-#random-slot6-switch, #random-scarce-switch {
+#random-slot6-switch, #random-scarce-switch, #random-fill-switch {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1554,9 +1554,9 @@ button { font-family: var(--font-body); cursor: pointer; }
   color: var(--text-secondary);
 }
 
-#random-slot6-switch input, #random-scarce-switch input { display: none; }
+#random-slot6-switch input, #random-scarce-switch input, #random-fill-switch input { display: none; }
 
-#random-slot6-switch .switch-track, #random-scarce-switch .switch-track {
+#random-slot6-switch .switch-track, #random-scarce-switch .switch-track, #random-fill-switch .switch-track {
   position: relative;
   width: 32px;
   height: 17px;
@@ -1567,7 +1567,7 @@ button { font-family: var(--font-body); cursor: pointer; }
   flex-shrink: 0;
 }
 
-#random-slot6-switch .switch-thumb, #random-scarce-switch .switch-thumb {
+#random-slot6-switch .switch-thumb, #random-scarce-switch .switch-thumb, #random-fill-switch .switch-thumb {
   position: absolute;
   top: 1px;
   left: 1px;
@@ -1579,20 +1579,20 @@ button { font-family: var(--font-body); cursor: pointer; }
 }
 
 #random-slot6-switch input:checked + .switch-track,
-#random-scarce-switch input:checked + .switch-track {
+#random-scarce-switch input:checked + .switch-track, #random-fill-switch input:checked + .switch-track {
   background: var(--accent);
   border-color: var(--accent);
 }
 
 #random-slot6-switch input:checked + .switch-track .switch-thumb,
-#random-scarce-switch input:checked + .switch-track .switch-thumb {
+#random-scarce-switch input:checked + .switch-track .switch-thumb, #random-fill-switch input:checked + .switch-track .switch-thumb {
   transform: translateX(15px);
   background: var(--accent-text);
 }
 
-#random-slot6-switch .switch-caption::after, #random-scarce-switch .switch-caption::after { content: attr(data-off); }
+#random-slot6-switch .switch-caption::after, #random-scarce-switch .switch-caption::after, #random-fill-switch .switch-caption::after { content: attr(data-off); }
 #random-slot6-switch input:checked ~ .switch-caption::after,
-#random-scarce-switch input:checked ~ .switch-caption::after { content: attr(data-on); }
+#random-scarce-switch input:checked ~ .switch-caption::after, #random-fill-switch input:checked ~ .switch-caption::after { content: attr(data-on); }
 
 #random-maxprice-row {
   display: flex;

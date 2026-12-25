@@ -115,6 +115,8 @@ const state = {
   randomMaxPrice: 3000,
   // 랜덤 로드아웃: 희소(Scarce, 상점 구매 불가·필드 드랍 전용) 무기/도구/소모품 포함 여부 — 기본은 제외
   randomAllowScarce: false,
+  // 랜덤 로드아웃: 무기 칸 꽉 채우기 — 켜면 무기 칸수 합이 상한(6칸 또는 5칸)과 정확히 같은 조합만 사용
+  randomFillSlots: false,
 };
 
 function loadoutKey(c, s) { return `${c}__${s}`; }
@@ -540,6 +542,9 @@ function init() {
   });
   document.getElementById("random-allow-scarce-toggle").addEventListener("change", (e) => {
     state.randomAllowScarce = e.target.checked;
+  });
+  document.getElementById("random-fill-slots-toggle").addEventListener("change", (e) => {
+    state.randomFillSlots = e.target.checked;
   });
   // 최소/최대 가격 — 입력창과 슬라이더를 서로 동기화하고, 최소가 최대를 넘어가면 서로 밀어서
   // 항상 최소 <= 최대가 유지되게 함.
@@ -4414,7 +4419,12 @@ function buildRandomLoadoutOnce() {
 
   // 듀얼은 짝 한 자루가 무기 크기와 상관없이 1칸만 더 차지함(weaponSlotCost 참고)
   const rowSlotCost = (r) => (r.item.slotSize || 0) + (r.dual ? 1 : 0);
-  const primaryCandidates = weaponRowPool.filter((r) => rowSlotCost(r) <= maxWeaponSlotTotal);
+  // 칸 꽉 채우기: 주슬롯은 혼자서 상한을 채우거나, 남은 칸을 정확히 채울 보조 무기가 있는 것만 후보로 씀
+  const bothShotguns = (a, b) => a.item.weaponClass === "shotgun" && b.item.weaponClass === "shotgun";
+  const canFillWith = (r) => rowSlotCost(r) === maxWeaponSlotTotal || weaponRowPool.some((o) =>
+    rowSlotCost(r) + rowSlotCost(o) === maxWeaponSlotTotal && !bothShotguns(r, o));
+  const primaryCandidates = weaponRowPool.filter((r) => rowSlotCost(r) <= maxWeaponSlotTotal
+    && (!state.randomFillSlots || canFillWith(r)));
   const primaryRow = fillWeaponSlot(loadoutKey("weapon", "primary"), primaryCandidates, true, weaponCap);
   if (primaryRow) {
     chosenWeapons.push(primaryRow.item);
@@ -4425,6 +4435,7 @@ function buildRandomLoadoutOnce() {
   const secondaryCandidates = weaponRowPool.filter((r) => {
     const cost = rowSlotCost(r);
     if (usedSlotSize + cost > maxWeaponSlotTotal) return false;
+    if (state.randomFillSlots && usedSlotSize + cost !== maxWeaponSlotTotal) return false;
     if (r.item.weaponClass === "shotgun" && chosenWeapons.some((w) => w.weaponClass === "shotgun")) return false;
     return true;
   });
@@ -4556,25 +4567,36 @@ function buildRandomLoadoutOnce() {
 // 최대 가격은 buildRandomLoadoutOnce가 항상 지키므로, 여기서는 결과 총액이 최소 가격
 // (state.randomMinPrice) 이상인지만 확인해서 아니면 다시 뽑는다. 시도 안에 최소 가격을 못
 // 채우면(예: 최소~최대 범위가 너무 좁은 경우) 그동안 나온 것 중 총액이 가장 높았던 조합을 사용.
+// "무기 칸 꽉 채우기"가 켜져 있으면 무기 칸수 합이 상한과 같은지도 확인한다(예산 때문에 보조 무기가
+// 못 들어갈 수 있어서). 끝내 못 채우면 칸을 가장 많이 채운 조합을 쓰고 안내한다.
 function generateRandomLoadout() {
   const minCap = state.randomMinPrice;
+  const slotTarget = state.randomAllowSlot6 ? WEAPON_SLOT_LIMIT : 5;
   const MAX_ATTEMPTS = 100;
   let bestSnapshot = null;
-  let bestTotal = -Infinity;
+  let bestScore = null;
+  let filled = !state.randomFillSlots;
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     buildRandomLoadoutOnce();
     const total = calculateSerializedLoadoutTotal(serializeCurrentLoadout());
-    if (total >= minCap) { bestSnapshot = null; break; } // 이미 state.loadout에 반영된 상태 그대로 사용
-    if (total > bestTotal) {
-      bestTotal = total;
+    const slots = getTotalWeaponSlotSize();
+    const slotsOk = !state.randomFillSlots || slots === slotTarget;
+    if (total >= minCap && slotsOk) { bestSnapshot = null; filled = true; break; } // 이미 state.loadout에 반영된 상태 그대로 사용
+    // 칸 꽉 채우기가 켜져 있으면 칸수를 먼저, 그다음 총액을 비교
+    const score = [state.randomFillSlots ? slots : 0, total];
+    if (!bestScore || score[0] > bestScore[0] || (score[0] === bestScore[0] && score[1] > bestScore[1])) {
+      bestScore = score;
       bestSnapshot = serializeCurrentLoadout();
     }
   }
 
-  if (bestSnapshot) applySerializedLoadout(bestSnapshot);
-  else renderLoadoutBoard();
-  showToast("랜덤 로드아웃을 생성했습니다.", "info");
+  if (bestSnapshot) {
+    applySerializedLoadout(bestSnapshot);
+    if (state.randomFillSlots && bestScore[0] === slotTarget) filled = true;
+  } else renderLoadoutBoard();
+  if (!filled) showToast(`가격 범위 안에서 무기 ${slotTarget}칸을 꽉 채우지 못했습니다.`, "info");
+  else showToast("랜덤 로드아웃을 생성했습니다.", "info");
 }
 
 // -------------------------------------------------------------------------
