@@ -4664,18 +4664,20 @@ function playSlotMachineAnimation(onDone) {
   const spinLists = Object.fromEntries(Object.keys(boardByPool).map((pool) => [pool, getReadySlotImages(pool, boardByPool[pool])]));
 
   btn.disabled = true;
-  // 탄약·도구·소모품·특성이 먼저 차례로 멈추고, 무기는 계속 돌다가 점점 느려지며 마지막에 멈춤.
+  // 도구·소모품·특성이 먼저 차례로 멈추고, 무기(와 그 탄약)는 계속 돌다가 점점 느려지며 마지막에 멈춤.
   // 무기는 줄(주슬롯/보조슬롯)마다 같이 멈추고(듀얼 두 칸도 함께), 줄 사이에 뜸을 둠.
   const SPIN_MS = 60;
   const FIRST_STOP_MS = 400;
-  const others = imgs.filter((img) => byImage.get(img.getAttribute("src")) !== "weapon");
+  // 탄약 칸은 무기와 같은 줄에 있어서, 먼저 멈추면 무기가 짐작되므로 자기 무기 줄과 함께 멈춤
   const weapons = imgs.filter((img) => byImage.get(img.getAttribute("src")) === "weapon");
+  const weaponRowSet = new Set(weapons.map((img) => img.closest(".equip-box").parentElement));
+  const others = imgs.filter((img) => !weaponRowSet.has(img.closest(".equip-box").parentElement));
   const OTHER_GAP_MS = others.length ? Math.min(45, 700 / others.length) : 0;
   const othersEnd = FIRST_STOP_MS + others.length * OTHER_GAP_MS;
   const WEAPON_SLOW_FROM_MS = othersEnd;          // 이때부터 무기가 느려지기 시작
   const WEAPON_FIRST_STOP_MS = othersEnd + 1300; // 첫 무기 줄이 멈추는 시각
   const WEAPON_ROW_GAP_MS = 850;                 // 다음 무기 줄까지 뜸
-  const weaponRows = [...new Set(weapons.map((img) => img.closest(".equip-box").parentElement))];
+  const weaponRows = [...weaponRowSet];
 
   let remaining = imgs.length;
   const startedAt = performance.now();
@@ -4701,10 +4703,10 @@ function playSlotMachineAnimation(onDone) {
 
   // 무기는 줄 단위로 돌림 — 듀얼 두 칸은 같은 무기라 돌 때도 같은 그림을 함께 보여줌
   weaponRows.forEach((row, rowIdx) => {
-    const rowImgs = weapons.filter((img) => img.closest(".equip-box").parentElement === row);
+    const rowImgs = imgs.filter((img) => img.closest(".equip-box").parentElement === row); // 무기 + 그 무기의 탄약
     const finals = rowImgs.map((img) => img.getAttribute("src"));
     const boxes = rowImgs.map((img) => img.closest(".equip-box"));
-    const list = spinLists.weapon;
+    const pools = rowImgs.map((img) => byImage.get(img.getAttribute("src")));
     const stopAt = WEAPON_FIRST_STOP_MS + rowIdx * WEAPON_ROW_GAP_MS;
     boxes.forEach((box) => box.classList.add("equip-box-spinning"));
     let delay = SPIN_MS;
@@ -4718,12 +4720,15 @@ function playSlotMachineAnimation(onDone) {
         // 남은 시간만큼 기다렸다가 결과 무기로 "딱" 멈춤
         setTimeout(() => {
           boxes.forEach((box) => box.classList.remove("equip-box-slowing"));
-          rowImgs.forEach((img, i) => land(img, finals[i], true));
+          rowImgs.forEach((img, i) => land(img, finals[i], pools[i] === "weapon"));
         }, Math.max(0, stopAt - elapsed));
         return;
       }
-      const src = randomFrom(list);
-      rowImgs.forEach((img) => { img.style.display = ""; img.src = src; });
+      const weaponSrc = randomFrom(spinLists.weapon);
+      rowImgs.forEach((img, i) => {
+        img.style.display = "";
+        img.src = pools[i] === "weapon" ? weaponSrc : randomFrom(spinLists[pools[i]]);
+      });
       setTimeout(tick, delay);
     };
     setTimeout(tick, delay);
