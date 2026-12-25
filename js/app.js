@@ -210,13 +210,10 @@ function addToLoadoutQuick(item, ammoId = null) {
       if (!slotDef.allowDuplicates && state.loadout[key].includes(item.id)) {
         return { ok: false, message: "이미 추가되어 있습니다" };
       }
-      // 투척/설치/타로/주사기 소모품은 같은 종류를 최대 4개까지만 담을 수 있음
-      const stackGroup = getConsumableStackGroup(item);
-      if (stackGroup) {
+      // 도구는 중복 불가, 소모품은 같은 것 4개까지
+      if (slotDef.sharedGroup === "field") {
         const currentCount = state.loadout[key].filter((id) => id === item.id).length;
-        if (currentCount >= CONSUMABLE_STACK_MAX) {
-          return { ok: false, message: `${item.nameKo || item.name}은(는) 최대 ${CONSUMABLE_STACK_MAX}개까지만 담을 수 있습니다` };
-        }
+        if (currentCount >= getFieldItemLimit(item)) return { ok: false, message: fieldItemLimitMessage(item) };
       }
       state.loadout[key].push(item.id);
       return { ok: true, slotLabel: slotDef.label };
@@ -3560,6 +3557,18 @@ function getDefaultSecondaryAmmo(item) {
 // 주사기는 스키마에 별도 태그가 없어 id가 "_shot"으로 끝나는 걸로 식별함(Antidote/Regeneration/
 // Stamina/Vitality/Recovery Shot 전부 이 규칙에 맞음).
 const CONSUMABLE_STACK_MAX = 4;
+// 도구·소모품 칸에 같은 아이템을 담을 수 있는 최대 개수 — 도구는 중복 불가(1개),
+// 소모품은 종류와 상관없이 같은 것 4개까지(사용자 확인)
+function getFieldItemLimit(item) {
+  if (item?.category === "tool") return 1;
+  if (item?.category === "consumable") return CONSUMABLE_STACK_MAX;
+  return Infinity;
+}
+function fieldItemLimitMessage(item) {
+  return item.category === "tool"
+    ? `${item.nameKo || item.name}은(는) 이미 담겨 있습니다 (도구는 중복 불가)`
+    : `${item.nameKo || item.name}은(는) 최대 ${CONSUMABLE_STACK_MAX}개까지만 담을 수 있습니다`;
+}
 function getConsumableStackGroup(item) {
   if (!item || item.category !== "consumable") return null;
   if (item.consumableTags?.includes("throwable")) return "throwable";
@@ -3865,16 +3874,13 @@ function openFieldPicker() {
       closePicker();
       return;
     }
-    // 투척/설치/타로/주사기 소모품은 같은 종류를 최대 4개까지만 담을 수 있음
-    const stackGroup = getConsumableStackGroup(selectedItem);
-    if (stackGroup) {
-      const currentCount = (state.loadout[key] || []).filter((id) => id === selectedItem.id).length;
-      if (currentCount >= CONSUMABLE_STACK_MAX) {
-        showToast(`${selectedItem.nameKo || selectedItem.name}은(는) 최대 ${CONSUMABLE_STACK_MAX}개까지만 담을 수 있습니다.`);
-        renderLoadoutBoard();
-        closePicker();
-        return;
-      }
+    // 도구는 중복 불가, 소모품은 같은 것 4개까지
+    const currentCount = (state.loadout[key] || []).filter((id) => id === selectedItem.id).length;
+    if (currentCount >= getFieldItemLimit(selectedItem)) {
+      showToast(`${fieldItemLimitMessage(selectedItem)}.`);
+      renderLoadoutBoard();
+      closePicker();
+      return;
     }
     state.loadout[key].push(selectedItem.id);
     renderLoadoutBoard();
@@ -4532,12 +4538,8 @@ function buildRandomLoadoutOnce() {
     } else if (tarotIds.includes(cand.id)) {
       const totalTarotCount = field.filter((id) => tarotIds.includes(id)).length;
       if (totalTarotCount >= TAROT_RANDOM_MAX) continue;
-    } else {
-      const stackGroup = getConsumableStackGroup(cand);
-      if (stackGroup) {
-        const currentCount = field.filter((id) => id === cand.id).length;
-        if (currentCount >= CONSUMABLE_STACK_MAX) continue;
-      }
+    } else if (field.filter((id) => id === cand.id).length >= getFieldItemLimit(cand)) {
+      continue; // 소모품은 같은 것 4개까지
     }
     tryAddOptionalField(cand.id); // 예산을 넘으면 자동으로 취소되고 다음 후보로 계속 시도
   }
