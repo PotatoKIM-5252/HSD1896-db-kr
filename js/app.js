@@ -112,7 +112,7 @@ const state = {
   randomAllowSlot6: true,
   // 랜덤 로드아웃: 최소/최대 가격(Hunt Dollars) 범위 — 무기+탄약+필드 장비 합산 기준(특성 포인트는 별도라 미포함)
   randomMinPrice: 0,
-  randomMaxPrice: 3000,
+  randomMaxPrice: 3855, // 이론상 최대 로드아웃 가격(무기 2900 + 구급상자 포함 도구·소모품 955)
   // 랜덤 로드아웃: 희소(Scarce, 상점 구매 불가·필드 드랍 전용) 무기/도구/소모품 포함 여부 — 기본은 제외
   randomAllowScarce: false,
   // 랜덤 로드아웃: 무기 칸 꽉 채우기 — 켜면 무기 칸수 합이 상한(6칸 또는 5칸)과 정확히 같은 조합만 사용
