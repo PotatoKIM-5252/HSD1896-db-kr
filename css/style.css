@@ -3500,3 +3500,6 @@ body:has(#bodypart-overlay:not([hidden])) #site-utility-bar { display: none; }
   100% { transform: translateY(0); }
 }
 #random-loadout-btn:disabled { opacity: 0.6; cursor: wait; }
+/* 뽑는 동안 결과가 짐작되지 않게 가격은 숨기고 칸수 게이지는 비워 보임 */
+.equip-row-price.slot-concealed, .equip-total-price.slot-concealed { visibility: hidden; }
+.equip-capacity-pips.slot-concealed .equip-pip-filled { background: var(--bg-input); border-color: var(--border); }

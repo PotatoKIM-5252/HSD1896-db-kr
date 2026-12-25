@@ -4679,6 +4679,17 @@ function playSlotMachineAnimation(onDone) {
   const WEAPON_ROW_GAP_MS = 850;                 // 다음 무기 줄까지 뜸
   const weaponRows = [...weaponRowSet];
 
+  // 가격·칸수 표시로 결과가 짐작되지 않게, 무기 줄의 가격과 칸수는 그 줄이 멈출 때, 맨 위
+  // 총액과 무기 용량은 전부 멈춘 뒤에 보여줌
+  const panel = document.getElementById("loadout-equipment-panel");
+  const conceal = (el) => el?.classList.add("slot-concealed");
+  const reveal = (el) => el?.classList.remove("slot-concealed");
+  const totalEls = [panel.querySelector(".equip-total-price"), panel.querySelector(".equip-capacity-pips")];
+  const rowInfo = (row) => [row.parentElement?.querySelector(".equip-row-price"), row.parentElement?.parentElement?.querySelector(".equip-capacity-pips")];
+  totalEls.forEach(conceal);
+  weaponRowSet.forEach((row) => rowInfo(row).forEach(conceal));
+  const finish = () => { totalEls.forEach(reveal); btn.disabled = false; onDone?.(); };
+
   let remaining = imgs.length;
   const startedAt = performance.now();
   const land = (img, finalSrc, big) => {
@@ -4689,7 +4700,7 @@ function playSlotMachineAnimation(onDone) {
     const cls = big ? "equip-box-landed-big" : "equip-box-landed";
     box.classList.add(cls);
     setTimeout(() => box.classList.remove(cls), big ? 420 : 300);
-    if (--remaining === 0) { btn.disabled = false; onDone?.(); }
+    if (--remaining === 0) finish();
   };
   const randomFrom = (list) => list[Math.floor(Math.random() * list.length)];
 
@@ -4720,6 +4731,7 @@ function playSlotMachineAnimation(onDone) {
         // 남은 시간만큼 기다렸다가 결과 무기로 "딱" 멈춤
         setTimeout(() => {
           boxes.forEach((box) => box.classList.remove("equip-box-slowing"));
+          rowInfo(row).forEach(reveal);
           rowImgs.forEach((img, i) => land(img, finals[i], pools[i] === "weapon"));
         }, Math.max(0, stopAt - elapsed));
         return;
