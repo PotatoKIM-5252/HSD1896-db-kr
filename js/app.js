@@ -4673,8 +4673,8 @@ function playSlotMachineAnimation(onDone) {
   const OTHER_GAP_MS = others.length ? Math.min(45, 700 / others.length) : 0;
   const othersEnd = FIRST_STOP_MS + others.length * OTHER_GAP_MS;
   const WEAPON_SLOW_FROM_MS = othersEnd;          // 이때부터 무기가 느려지기 시작
-  const WEAPON_FIRST_STOP_MS = othersEnd + 900;  // 첫 무기 줄이 멈추는 시각
-  const WEAPON_ROW_GAP_MS = 600;                 // 다음 무기 줄까지 뜸
+  const WEAPON_FIRST_STOP_MS = othersEnd + 1300; // 첫 무기 줄이 멈추는 시각
+  const WEAPON_ROW_GAP_MS = 850;                 // 다음 무기 줄까지 뜸
   const weaponRows = [...new Set(weapons.map((img) => img.closest(".equip-box").parentElement))];
 
   let remaining = imgs.length;
@@ -4711,7 +4711,7 @@ function playSlotMachineAnimation(onDone) {
     const tick = () => {
       const elapsed = performance.now() - startedAt;
       if (elapsed >= WEAPON_SLOW_FROM_MS) {
-        delay = Math.min(delay * 1.22, 320);
+        delay = Math.min(delay * 1.2, 420);
         boxes.forEach((box) => box.classList.add("equip-box-slowing"));
       }
       if (elapsed + delay >= stopAt) {
