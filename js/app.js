@@ -4716,7 +4716,7 @@ function getReadySlotImages(pool, boardSrcs) {
 function playSlotMachineAnimation(onDone) {
   const btn = document.getElementById("random-loadout-btn");
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const { byImage, dualImages } = getSlotImagePools();
+  const { byImage } = getSlotImagePools();
   const imgs = [...document.querySelectorAll("#loadout-equipment-panel .equip-box img")]
     .filter((img) => byImage.has(img.getAttribute("src")));
   if (reduce || !imgs.length) { onDone?.(); return; }
@@ -4755,6 +4755,8 @@ function playSlotMachineAnimation(onDone) {
   const rowInfo = (row) => [row.parentElement?.querySelector(".equip-row-price"), row.parentElement?.parentElement?.querySelector(".equip-capacity-pips")];
   totalEls.forEach(conceal);
   weaponRowSet.forEach((row) => rowInfo(row).forEach(conceal));
+  // 도구·소모품의 개수 배지(x4 등)도 그 칸이 멈출 때 보여줌
+  others.forEach((img) => conceal(img.closest(".equip-box").querySelector(".equip-box-stack-badge")));
   const finish = () => { totalEls.forEach(reveal); btn.disabled = false; onDone?.(); };
 
   let remaining = imgs.length;
@@ -4764,6 +4766,7 @@ function playSlotMachineAnimation(onDone) {
     img.style.display = "";
     img.src = finalSrc;
     box.classList.remove("equip-box-spinning");
+    reveal(box.querySelector(".equip-box-stack-badge"));
     const cls = big ? "equip-box-landed-big" : "equip-box-landed";
     box.classList.add(cls);
     setTimeout(() => box.classList.remove(cls), big ? 420 : 300);
@@ -4779,39 +4782,67 @@ function playSlotMachineAnimation(onDone) {
     setTimeout(() => { clearInterval(timer); land(img, finalSrc, false); }, FIRST_STOP_MS + i * OTHER_GAP_MS);
   });
 
+  // 가짜 무기 줄 후보: 그림이 이미 받아진 무기만(듀얼은 듀얼 되는 권총만 — buildWeaponRowPool 규칙)
+  const readyWeapons = new Set(getReadySlotImages("weapon", boardByPool.weapon || []));
+  const readyAmmo = new Set(getReadySlotImages("ammo", boardByPool.ammo || []));
+  const fakeRows = buildWeaponRowPool(getFlattenedWeaponItems()
+    .filter((i) => i.category === "weapon" && readyWeapons.has(i.image)));
+
   // 무기는 줄 단위로 돌림 — 듀얼 두 칸은 같은 무기라 돌 때도 같은 그림을 함께 보여줌
   weaponRows.forEach((row, rowIdx) => {
     const rowImgs = imgs.filter((img) => img.closest(".equip-box").parentElement === row); // 무기 + 그 무기의 탄약
     const finals = rowImgs.map((img) => img.getAttribute("src"));
-    const boxes = rowImgs.map((img) => img.closest(".equip-box"));
     const pools = rowImgs.map((img) => byImage.get(img.getAttribute("src")));
     const stopAt = WEAPON_FIRST_STOP_MS + rowIdx * WEAPON_ROW_GAP_MS;
-    // 듀얼 줄(무기 칸 2개)은 듀얼이 되는 권총 그림만 돌림 — 소총 등이 페어로 보이지 않게
-    const isDualRow = pools.filter((p) => p === "weapon").length > 1;
-    const dualList = spinLists.weapon.filter((src) => dualImages.has(src));
-    const weaponList = isDualRow && dualList.length ? dualList : spinLists.weapon;
-    boxes.forEach((box) => box.classList.add("equip-box-spinning"));
+    // 돌 때는 진짜 칸을 숨기고, 매번 무작위 무기 줄(무기 크기·듀얼 여부·탄약 칸 수까지)을
+    // 가짜로 그려서 칸 모양으로 결과가 짐작되지 않게 함. 멈출 때 진짜 칸으로 되돌림.
+    const realBoxes = [...row.children];
+    realBoxes.forEach((el) => { el.style.display = "none"; });
+    let fakeBoxes = [];
+    let slowing = false;
+    const drawFakeRow = () => {
+      fakeBoxes.forEach((el) => el.remove());
+      const r = randomFrom(fakeRows);
+      const weaponSize = r.item.slotSize >= 3 ? "lg" : "sm";
+      const pickAmmo = (ids) => {
+        const ready = ids.map((id) => AMMO_TYPES[id]).filter((a) => a && readyAmmo.has(a.image));
+        return ready.length ? randomFrom(ready) : AMMO_TYPES[randomFrom(ids)];
+      };
+      const dualAmmo = isDualAmmoWeapon(r.item);
+      const ammos = [pickAmmo(getPrimaryAmmoOptions(r.item))];
+      if (dualAmmo) ammos.push(pickAmmo(getSecondaryAmmoOptions(r.item)));
+      // 듀얼이 되는 권총을 한 자루만 들면 실제 화면처럼 옆에 빈 듀얼 칸(+)도 같이 보여줌
+      const emptyDualSlot = !r.dual && r.item.weaponClass === "handgun" && !r.item.noAkimbo;
+      fakeBoxes = [
+        ...Array.from({ length: r.dual ? 2 : 1 }, () => createEquipBox({ image: r.item.image, wide: true, weaponSize })),
+        ...(emptyDualSlot ? [createEquipBox({ empty: true, wide: true, weaponSize: "sm" })] : []),
+        ...ammos.filter(Boolean).map((a) => createEquipBox({ image: a.image, small: true, ammoHalf: dualAmmo, shellSize: getShellSize(a) })),
+      ];
+      fakeBoxes.forEach((el) => {
+        el.classList.add("equip-box-spinning");
+        if (slowing) el.classList.add("equip-box-slowing");
+        row.appendChild(el);
+      });
+    };
+    drawFakeRow();
     let delay = SPIN_MS;
     const tick = () => {
       const elapsed = performance.now() - startedAt;
       if (elapsed >= WEAPON_SLOW_FROM_MS) {
         delay = Math.min(delay * 1.2, 420);
-        boxes.forEach((box) => box.classList.add("equip-box-slowing"));
+        slowing = true;
       }
       if (elapsed + delay >= stopAt) {
         // 남은 시간만큼 기다렸다가 결과 무기로 "딱" 멈춤
         setTimeout(() => {
-          boxes.forEach((box) => box.classList.remove("equip-box-slowing"));
+          fakeBoxes.forEach((el) => el.remove());
+          realBoxes.forEach((el) => { el.style.display = ""; });
           rowInfo(row).forEach(reveal);
           rowImgs.forEach((img, i) => land(img, finals[i], pools[i] === "weapon"));
         }, Math.max(0, stopAt - elapsed));
         return;
       }
-      const weaponSrc = randomFrom(weaponList);
-      rowImgs.forEach((img, i) => {
-        img.style.display = "";
-        img.src = pools[i] === "weapon" ? weaponSrc : randomFrom(spinLists[pools[i]]);
-      });
+      drawFakeRow();
       setTimeout(tick, delay);
     };
     setTimeout(tick, delay);
