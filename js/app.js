@@ -4676,13 +4676,17 @@ function getSlotImagePools() {
   const byImage = new Map();
   const pools = { weapon: new Set(), ammo: new Set(), field: new Set(), trait: new Set() };
   const add = (pool, src) => { if (src) { pools[pool].add(src); byImage.set(src, pool); } };
-  getFlattenedWeaponItems().forEach((i) => add("weapon", i.image));
+  const dualImages = new Set(); // 듀얼(페어)로 들 수 있는 권총 그림 — 듀얼 줄이 돌 때는 이것만 씀
+  getFlattenedWeaponItems().forEach((i) => {
+    add("weapon", i.image);
+    if (i.image && i.weaponClass === "handgun" && !i.noAkimbo) dualImages.add(i.image);
+  });
   Object.values(AMMO_TYPES).forEach((a) => add("ammo", a.image));
   ITEMS.forEach((i) => {
     if (i.category === "tool" || i.category === "consumable") add("field", i.image);
     else if (i.category === "trait") add("trait", i.image);
   });
-  slotImagePools = { byImage, lists: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, [...v]])) };
+  slotImagePools = { byImage, dualImages, lists: Object.fromEntries(Object.entries(pools).map(([k, v]) => [k, [...v]])) };
   return slotImagePools;
 }
 
@@ -4691,8 +4695,9 @@ function getSlotImagePools() {
 const SLOT_WARM_PER_POOL = 10;
 const slotWarmImages = [];
 function warmSlotImages() {
-  const { lists } = getSlotImagePools();
-  Object.values(lists).forEach((list) => {
+  const { lists, dualImages } = getSlotImagePools();
+  // 듀얼 줄이 돌 때 쓸 권총 그림도 따로 몇 개 받아 둠
+  [...Object.values(lists), [...dualImages]].forEach((list) => {
     shuffleArray(list).slice(0, SLOT_WARM_PER_POOL).forEach((src) => {
       const im = new Image();
       im.src = src;
@@ -4711,7 +4716,7 @@ function getReadySlotImages(pool, boardSrcs) {
 function playSlotMachineAnimation(onDone) {
   const btn = document.getElementById("random-loadout-btn");
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const { byImage } = getSlotImagePools();
+  const { byImage, dualImages } = getSlotImagePools();
   const imgs = [...document.querySelectorAll("#loadout-equipment-panel .equip-box img")]
     .filter((img) => byImage.has(img.getAttribute("src")));
   if (reduce || !imgs.length) { onDone?.(); return; }
@@ -4781,6 +4786,10 @@ function playSlotMachineAnimation(onDone) {
     const boxes = rowImgs.map((img) => img.closest(".equip-box"));
     const pools = rowImgs.map((img) => byImage.get(img.getAttribute("src")));
     const stopAt = WEAPON_FIRST_STOP_MS + rowIdx * WEAPON_ROW_GAP_MS;
+    // 듀얼 줄(무기 칸 2개)은 듀얼이 되는 권총 그림만 돌림 — 소총 등이 페어로 보이지 않게
+    const isDualRow = pools.filter((p) => p === "weapon").length > 1;
+    const dualList = spinLists.weapon.filter((src) => dualImages.has(src));
+    const weaponList = isDualRow && dualList.length ? dualList : spinLists.weapon;
     boxes.forEach((box) => box.classList.add("equip-box-spinning"));
     let delay = SPIN_MS;
     const tick = () => {
@@ -4798,7 +4807,7 @@ function playSlotMachineAnimation(onDone) {
         }, Math.max(0, stopAt - elapsed));
         return;
       }
-      const weaponSrc = randomFrom(spinLists.weapon);
+      const weaponSrc = randomFrom(weaponList);
       rowImgs.forEach((img, i) => {
         img.style.display = "";
         img.src = pools[i] === "weapon" ? weaponSrc : randomFrom(spinLists[pools[i]]);
